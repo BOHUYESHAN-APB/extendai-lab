@@ -2,18 +2,12 @@
 import { doctor, parseDoctorArgs } from './doctor';
 import { install } from './install';
 import { getGeneratedPresetNames, isGeneratedPresetName } from './providers';
-import type {
-  BackgroundSubagentsArg,
-  BooleanArg,
-  CompanionArg,
-  InstallArgs,
-} from './types';
+import type { BackgroundSubagentsArg, BooleanArg, InstallArgs } from './types';
 
 export function parseArgs(args: string[]): InstallArgs {
   const result: InstallArgs = {
     tui: true,
     skills: 'yes',
-    companion: 'ask',
   };
 
   for (const arg of args) {
@@ -21,13 +15,6 @@ export function parseArgs(args: string[]): InstallArgs {
       result.tui = false;
     } else if (arg.startsWith('--skills=')) {
       result.skills = arg.split('=')[1] as BooleanArg;
-    } else if (arg.startsWith('--companion=')) {
-      const mode = arg.split('=')[1] as CompanionArg;
-      if (!['ask', 'yes', 'no'].includes(mode)) {
-        console.error('Unsupported --companion value: use ask, yes, or no');
-        process.exit(1);
-      }
-      result.companion = mode;
     } else if (arg.startsWith('--preset=')) {
       const preset = arg.split('=')[1];
       if (!isGeneratedPresetName(preset)) {
@@ -65,16 +52,14 @@ export function parseArgs(args: string[]): InstallArgs {
 
 function printHelp(): void {
   console.log(`
-oh-my-opencode-slim installer
+extendai-lab installer
 
 Usage:
-  bunx oh-my-opencode-slim install [OPTIONS]
-  bunx oh-my-opencode-slim doctor [OPTIONS]
+  bunx extendai-lab install [OPTIONS]
+  bunx extendai-lab doctor [OPTIONS]
 
 Options:
   --skills=yes|no        Install bundled skills (default: yes)
-  --companion=ask|yes|no Install desktop companion binary and enable config
-                         (default: ask; prompt defaults to no)
   --preset=<name>        Active generated config preset (default: openai)
   --background-subagents=ask|yes|no
                           Persist required OpenCode background subagent env
@@ -96,12 +81,12 @@ OpenAI is active unless --preset selects another generated preset.
 For the full config reference, see docs/configuration.md.
 
 Examples:
-  bunx oh-my-opencode-slim install
-  bunx oh-my-opencode-slim install --no-tui --skills=yes
-  bunx oh-my-opencode-slim install --background-subagents=yes
-  bunx oh-my-opencode-slim install --preset=opencode-go
-  bunx oh-my-opencode-slim install --reset
-  bunx oh-my-opencode-slim doctor
+  bunx extendai-lab install
+  bunx extendai-lab install --no-tui --skills=yes
+  bunx extendai-lab install --background-subagents=yes
+  bunx extendai-lab install --preset=opencode-go
+  bunx extendai-lab install --reset
+  bunx extendai-lab doctor
 `);
 }
 

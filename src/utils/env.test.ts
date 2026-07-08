@@ -1,5 +1,6 @@
 import { describe, expect, test } from 'bun:test';
 import {
+  LEGACY_PLUGIN_DISABLE_ENV,
   isPluginDisabledByEnv,
   isTruthyEnvValue,
   PLUGIN_DISABLE_ENV,
@@ -24,8 +25,14 @@ describe('isTruthyEnvValue', () => {
 });
 
 describe('isPluginDisabledByEnv', () => {
-  test('reads OH_MY_OPENCODE_SLIM_DISABLE', () => {
+  test('reads the current disable env var', () => {
     expect(isPluginDisabledByEnv({ [PLUGIN_DISABLE_ENV]: '1' })).toBe(true);
     expect(isPluginDisabledByEnv({ [PLUGIN_DISABLE_ENV]: '0' })).toBe(false);
+  });
+
+  test('still honors the legacy disable env var', () => {
+    expect(isPluginDisabledByEnv({ [LEGACY_PLUGIN_DISABLE_ENV]: '1' })).toBe(
+      true,
+    );
   });
 });

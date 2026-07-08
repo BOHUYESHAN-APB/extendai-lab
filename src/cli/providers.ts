@@ -3,7 +3,7 @@ import { CUSTOM_SKILLS } from './custom-skills';
 import type { InstallConfig } from './types';
 
 const SCHEMA_URL =
-  'https://unpkg.com/oh-my-opencode-slim@latest/oh-my-opencode-slim.schema.json';
+  'https://unpkg.com/extendai-lab@latest/extendai-lab.schema.json';
 
 export const GENERATED_PRESETS = ['openai', 'opencode-go'] as const;
 
@@ -141,18 +141,6 @@ export function generateLiteConfig(
       enabled: true,
       layout: 'main-vertical',
       main_pane_size: 60,
-    };
-  }
-
-  if (installConfig.companion === 'yes') {
-    config.companion = {
-      enabled: true,
-      position: 'bottom-right',
-      size: 'medium',
-      gifPack: 'default',
-      loopStyle: 'classic',
-      speed: 1,
-      debug: false,
     };
   }
 

@@ -2,6 +2,7 @@ import { chmodSync, existsSync, mkdirSync, unlinkSync } from 'node:fs';
 import { createRequire } from 'node:module';
 import { homedir } from 'node:os';
 import { join } from 'node:path';
+import { PLUGIN_LOG_LABEL, PLUGIN_PACKAGE_NAME } from '../../config/identity';
 import { extractZip } from '../../utils';
 import { crossWrite } from '../../utils/compat';
 
@@ -40,12 +41,12 @@ export function getCacheDir(): string {
   if (process.platform === 'win32') {
     const localAppData = process.env.LOCALAPPDATA || process.env.APPDATA;
     const base = localAppData || join(homedir(), 'AppData', 'Local');
-    return join(base, 'oh-my-opencode-slim', 'bin');
+    return join(base, PLUGIN_PACKAGE_NAME, 'bin');
   }
 
   const xdgCache = process.env.XDG_CACHE_HOME;
   const base = xdgCache || join(homedir(), '.cache');
-  return join(base, 'oh-my-opencode-slim', 'bin');
+  return join(base, PLUGIN_PACKAGE_NAME, 'bin');
 }
 
 export function getBinaryName(): string {
@@ -65,7 +66,7 @@ export async function downloadAstGrep(
 
   if (!platformInfo) {
     console.error(
-      `[oh-my-opencode-slim] Unsupported platform for ast-grep: ${platformKey}`,
+      `[${PLUGIN_LOG_LABEL}] Unsupported platform for ast-grep: ${platformKey}`,
     );
     return null;
   }
@@ -82,7 +83,7 @@ export async function downloadAstGrep(
   const assetName = `app-${arch}-${os}.zip`;
   const downloadUrl = `https://github.com/${REPO}/releases/download/${version}/${assetName}`;
 
-  console.log(`[oh-my-opencode-slim] Downloading ast-grep binary...`);
+  console.log(`[${PLUGIN_LOG_LABEL}] Downloading ast-grep binary...`);
 
   try {
     if (!existsSync(cacheDir)) {
@@ -109,12 +110,12 @@ export async function downloadAstGrep(
       chmodSync(binaryPath, 0o755);
     }
 
-    console.log(`[oh-my-opencode-slim] ast-grep binary ready.`);
+    console.log(`[${PLUGIN_LOG_LABEL}] ast-grep binary ready.`);
 
     return binaryPath;
   } catch (err) {
     console.error(
-      `[oh-my-opencode-slim] Failed to download ast-grep: ${err instanceof Error ? err.message : err}`,
+      `[${PLUGIN_LOG_LABEL}] Failed to download ast-grep: ${err instanceof Error ? err.message : err}`,
     );
     return null;
   }

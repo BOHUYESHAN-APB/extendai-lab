@@ -101,7 +101,6 @@ Notify: Success/failure via OpenCode TUI toast
 12. Run bun install with 60s timeout
 13. If install succeeds:
     - Sync bundled skills from package
-    - Update companion if enabled
     - Show success toast with version diff and changes
 14. If install fails: Show error toast
 ```
@@ -126,8 +125,7 @@ Notify: Success/failure via OpenCode TUI toast
 ### Consumers
 
 - **Primary Consumer**: Main plugin (`src/index.ts`) - registers the auto-update hook during plugin initialization
-- **Secondary Consumers**: 
-  - `src/companion/updater.ts` - companion version management
+- **Secondary Consumers**:
   - OpenCode TUI - toast notifications
 
 ### Dependencies

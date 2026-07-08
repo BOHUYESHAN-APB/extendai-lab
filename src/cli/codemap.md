@@ -2,12 +2,12 @@
 
 ## Responsibility
 
-CLI entry point and command-line interface for the oh-my-opencode-slim plugin. Provides installation, configuration, and diagnostic commands for setting up and managing the OpenCode plugin.
+CLI entry point and command-line interface for the ExtendAI Lab plugin fork.
 
 ## Design
 
 The CLI follows a command pattern with two primary commands:
-- `install`: Sets up the plugin with OpenCode (adds plugin to config, configures background subagents, installs companion, writes configuration)
+- `install`: Sets up the plugin with OpenCode (adds plugin to config, configures background subagents, writes configuration)
 - `doctor`: Diagnoses plugin configuration issues and validates setup
 
 ### Architecture Pattern: Command Router
@@ -26,13 +26,12 @@ The CLI follows a command pattern with two primary commands:
 
 ### Integration Management
 - **background-subagents.ts**: Shell integration for OpenCode background subagents (persistent agent processes)
-- **companion.ts**: Desktop companion binary installation and management
 
 ## Flow
 
 ### Command Flow: CLI Entry Point
 ```
-1. CLI invoked (bunx oh-my-opencode-slim install/doctor)
+1. CLI invoked (bunx extendai-lab install/doctor)
 2. index.ts parses arguments and routes to command handler
 3. Command handler executes workflow
    - install: Runs multi-step installation process
@@ -41,7 +40,7 @@ The CLI follows a command pattern with two primary commands:
 
 ### Installation Workflow (install.ts)
 ```
-1. Parse install arguments (preset, companion mode, background subagents, etc.)
+1. Parse install arguments (preset and background subagents options)
 2. Check OpenCode installation
 3. Add plugin to OpenCode configuration (opencode.json/opencode.jsonc)
 4. Add TUI version badge (tui.json/tui.jsonc)
@@ -49,9 +48,8 @@ The CLI follows a command pattern with two primary commands:
 6. Disable OpenCode default agents (explore, general)
 7. Enable LSP integration by default
 8. Configure background subagents (shell integration)
-9. Install desktop companion (optional)
-10. Write oh-my-opencode-slim configuration (oh-my-opencode-slim.json)
-11. Install custom skills (if requested)
+9. Write extendai-lab configuration (`extendai-lab.json`)
+10. Install custom skills (if requested)
 ```
 
 ### Configuration Resolution Flow (paths.ts)
@@ -62,7 +60,7 @@ The CLI follows a command pattern with two primary commands:
    - ~/.config/opencode (default)
 2. Resolve file paths:
    - opencode.json → opencode.jsonc → fallback to opencode.json
-   - oh-my-opencode-slim.json → oh-my-opencode-slim.jsonc → fallback
+   - extendai-lab.json → extendai-lab.jsonc → fallback
    - tui.json → tui.jsonc → fallback
 ```
 
@@ -104,14 +102,12 @@ The CLI follows a command pattern with two primary commands:
 ### Dependencies
 - **Config system**: src/config/ - Configuration loading and validation
 - **Skills**: src/skills/ - Bundled custom skills registry
-- **Companion**: src/companion/ - Desktop companion binary management
 - **Utils**: src/utils/ - Cross-platform compatibility utilities
 
 ### Integration Points
 - **OpenCode plugin system**: CLI commands integrate via OpenCode's command execution
 - **Shell environment**: Background subagents modify shell startup files
 - **Configuration files**: Atomic writes to user config directory (~/.config/opencode/)
-- **Desktop companion**: Optional binary installation and configuration
 
 ### Permission Model
 - **Orchestrator agent**: Granted all skills by default
@@ -124,21 +120,20 @@ The CLI follows a command pattern with two primary commands:
 |------|---------|------------|
 | opencode.json/opencode.jsonc | OpenCode main config | config-io.ts |
 | tui.json/tui.jsonc | OpenCode TUI config | config-io.ts |
-| oh-my-opencode-slim.json | Plugin-specific config | providers.ts |
+| extendai-lab.json | Plugin-specific config | providers.ts |
 
 ## Commands
 
 ### `install` Command
-Sets up oh-my-opencode-slim plugin with OpenCode.
+Sets up the ExtendAI Lab plugin with OpenCode.
 
 **Usage:**
 ```bash
-bunx oh-my-opencode-slim install [OPTIONS]
+bunx extendai-lab install [OPTIONS]
 ```
 
 **Options:**
 - `--skills=yes|no`: Install bundled skills (default: yes)
-- `--companion=ask|yes|no`: Install desktop companion (default: ask)
 - `--preset=<name>`: Select configuration preset (default: openai)
 - `--background-subagents=ask|yes|no`: Configure background subagents (default: ask)
 - `--background-subagents-target=<path>`: Specify shell startup file
@@ -154,7 +149,7 @@ Diagnoses plugin configuration and environment.
 
 **Usage:**
 ```bash
-bunx oh-my-opencode-slim doctor [OPTIONS]
+bunx extendai-lab doctor [OPTIONS]
 ```
 
 **Options:**

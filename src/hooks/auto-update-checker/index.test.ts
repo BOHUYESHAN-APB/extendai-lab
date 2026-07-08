@@ -32,15 +32,6 @@ const skillSyncMocks = {
   })),
 };
 
-const companionUpdaterMocks = {
-  ensureCompanionVersion: mock(async () => ({
-    status: 'current' as const,
-    binaryPath: '/tmp/companion',
-    version: '0.1.2',
-  })),
-  loadCompanionManifestFromPackageRoot: mock(() => null),
-};
-
 const crossSpawnMock = mock((_command: string[]) => ({
   exited: Promise.resolve(0),
   exitCode: 0,
@@ -59,8 +50,6 @@ mock.module('./checker', () => checkerMocks);
 mock.module('./cache', () => cacheMocks);
 
 mock.module('./skill-sync', () => skillSyncMocks);
-
-mock.module('../../companion/updater', () => companionUpdaterMocks);
 
 mock.module('../../utils/compat', () => ({
   crossSpawn: crossSpawnMock,
@@ -149,18 +138,6 @@ describe('auto-update-checker/index', () => {
       customized: [],
     }));
 
-    companionUpdaterMocks.ensureCompanionVersion.mockReset();
-    companionUpdaterMocks.ensureCompanionVersion.mockImplementation(
-      async () => ({
-        status: 'current' as const,
-        binaryPath: '/tmp/companion',
-        version: '0.1.2',
-      }),
-    );
-    companionUpdaterMocks.loadCompanionManifestFromPackageRoot.mockReset();
-    companionUpdaterMocks.loadCompanionManifestFromPackageRoot.mockImplementation(
-      () => null,
-    );
   });
 
   afterEach(() => {
@@ -224,18 +201,18 @@ describe('auto-update-checker/index', () => {
 
     expect(cacheMocks.preparePackageUpdate).toHaveBeenCalledWith(
       '0.9.11',
-      'oh-my-opencode-slim',
+      'extendai-lab',
     );
     expect(crossSpawnMock).toHaveBeenCalledWith(
       ['bun', 'install'],
       expect.objectContaining({ cwd: '/tmp/opencode' }),
     );
     expect(skillSyncMocks.syncBundledSkillsFromPackage).toHaveBeenCalledWith(
-      '/tmp/opencode/node_modules/oh-my-opencode-slim',
+      '/tmp/opencode/node_modules/extendai-lab',
     );
     expect(showToast).toHaveBeenCalledWith({
       body: {
-        title: 'OMO-Slim Updated!',
+        title: 'ExtendAI Lab Updated!',
         message: 'v0.9.1 → v0.9.11\nRestart OpenCode to apply.',
         variant: 'success',
         duration: 8000,
@@ -274,7 +251,7 @@ describe('auto-update-checker/index', () => {
 
     expect(showToast).toHaveBeenCalledWith({
       body: {
-        title: 'OMO-Slim Updated!',
+        title: 'ExtendAI Lab Updated!',
         message:
           'v0.9.1 → v0.9.11\nAdded bundled skills: reflect, worktrees\nRestart OpenCode to apply.',
         variant: 'success',
@@ -314,109 +291,9 @@ describe('auto-update-checker/index', () => {
 
     expect(showToast).toHaveBeenCalledWith({
       body: {
-        title: 'OMO-Slim Updated!',
+        title: 'ExtendAI Lab Updated!',
         message:
           'v0.9.1 → v0.9.11\nAdded bundled skills: reflect\nStaged skill updates: worktrees\nCustomized skills: my-custom-skill\nRestart OpenCode to apply.',
-        variant: 'success',
-        duration: 8000,
-      },
-    });
-  });
-
-  test('updates enabled companion after plugin auto-update', async () => {
-    checkerMocks.findPluginEntry.mockImplementation(() => ({
-      pinnedVersion: null,
-      isPinned: false,
-    }));
-    checkerMocks.getCachedVersion.mockImplementation(() => '0.9.1');
-    checkerMocks.getLatestCompatibleVersion.mockImplementation(async () => ({
-      latestVersion: '0.9.11',
-      latestMajorVersion: null,
-      blockedByMajor: false,
-    }));
-    companionUpdaterMocks.loadCompanionManifestFromPackageRoot.mockImplementation(
-      () => ({
-        version: '0.2.0',
-        tag: 'companion-v0.2.0',
-        repo: 'owner/repo',
-      }),
-    );
-    companionUpdaterMocks.ensureCompanionVersion.mockImplementation(
-      async () => ({
-        status: 'installed' as const,
-        binaryPath: '/tmp/companion',
-        version: '0.2.0',
-      }),
-    );
-
-    const { createAutoUpdateCheckerHook } = await import(
-      `./index?test=${importCounter++}`
-    );
-    const { ctx, showToast } = createCtx();
-
-    const hook = createAutoUpdateCheckerHook(ctx as never, {
-      companion: { enabled: true },
-    });
-    hook.event({ event: { type: 'session.created', properties: {} } });
-    await waitForCalls(showToast);
-
-    expect(
-      companionUpdaterMocks.loadCompanionManifestFromPackageRoot,
-    ).toHaveBeenCalledWith('/tmp/opencode/node_modules/oh-my-opencode-slim');
-    expect(companionUpdaterMocks.ensureCompanionVersion).toHaveBeenCalledWith({
-      config: { enabled: true },
-      manifest: {
-        version: '0.2.0',
-        tag: 'companion-v0.2.0',
-        repo: 'owner/repo',
-      },
-    });
-    expect(showToast).toHaveBeenCalledWith({
-      body: {
-        title: 'OMO-Slim Updated!',
-        message:
-          'v0.9.1 → v0.9.11\nCompanion updated.\nRestart OpenCode to apply.',
-        variant: 'success',
-        duration: 8000,
-      },
-    });
-  });
-
-  test('keeps plugin update successful when companion update fails', async () => {
-    checkerMocks.findPluginEntry.mockImplementation(() => ({
-      pinnedVersion: null,
-      isPinned: false,
-    }));
-    checkerMocks.getCachedVersion.mockImplementation(() => '0.9.1');
-    checkerMocks.getLatestCompatibleVersion.mockImplementation(async () => ({
-      latestVersion: '0.9.11',
-      latestMajorVersion: null,
-      blockedByMajor: false,
-    }));
-    companionUpdaterMocks.ensureCompanionVersion.mockImplementation(
-      async () => ({
-        status: 'failed' as const,
-        binaryPath: '/tmp/companion',
-        error: 'network down',
-      }),
-    );
-
-    const { createAutoUpdateCheckerHook } = await import(
-      `./index?test=${importCounter++}`
-    );
-    const { ctx, showToast } = createCtx();
-
-    const hook = createAutoUpdateCheckerHook(ctx as never, {
-      companion: { enabled: true },
-    });
-    hook.event({ event: { type: 'session.created', properties: {} } });
-    await waitForCalls(showToast);
-
-    expect(showToast).toHaveBeenCalledWith({
-      body: {
-        title: 'OMO-Slim Updated!',
-        message:
-          'v0.9.1 → v0.9.11\nCompanion update will retry on restart.\nRestart OpenCode to apply.',
         variant: 'success',
         duration: 8000,
       },
@@ -454,7 +331,7 @@ describe('auto-update-checker/index', () => {
 
     expect(showToast).toHaveBeenCalledWith({
       body: {
-        title: 'OMO-Slim Updated!',
+        title: 'ExtendAI Lab Updated!',
         message: 'v0.9.1 → v0.9.11\nRestart OpenCode to apply.',
         variant: 'success',
         duration: 8000,
@@ -490,7 +367,7 @@ describe('auto-update-checker/index', () => {
 
     expect(showToast).toHaveBeenCalledWith({
       body: {
-        title: 'OMO-Slim 0.9.11',
+        title: 'ExtendAI Lab 0.9.11',
         message: 'v0.9.11 available. Auto-update is disabled.',
         variant: 'info',
         duration: 8000,
@@ -527,7 +404,7 @@ describe('auto-update-checker/index', () => {
     expect(skillSyncMocks.syncBundledSkillsFromPackage).not.toHaveBeenCalled();
     expect(showToast).toHaveBeenCalledWith({
       body: {
-        title: 'OMO-Slim 0.9.11',
+        title: 'ExtendAI Lab 0.9.11',
         message:
           'v0.9.11 available. Auto-update could not prepare the active install.',
         variant: 'info',
@@ -573,7 +450,7 @@ describe('auto-update-checker/index', () => {
     expect(skillSyncMocks.syncBundledSkillsFromPackage).not.toHaveBeenCalled();
     expect(showToast).toHaveBeenCalledWith({
       body: {
-        title: 'OMO-Slim 0.9.11',
+        title: 'ExtendAI Lab 0.9.11',
         message:
           'v0.9.11 available, but auto-update failed to install it. Check logs or retry manually.',
         variant: 'error',
@@ -605,9 +482,9 @@ describe('auto-update-checker/index', () => {
 
     expect(showToast).toHaveBeenCalledWith({
       body: {
-        title: 'oh-my-opencode-slim v2.0.0 is available.',
+        title: 'extendai-lab v2.0.0 is available.',
         message:
-          'It requires OpenCode background subagents.\nRun: bunx oh-my-opencode-slim@latest install',
+          'It requires OpenCode background subagents.\nRun: bunx extendai-lab@latest install',
         variant: 'info',
         duration: 12000,
       },
@@ -641,7 +518,7 @@ describe('auto-update-checker/index', () => {
     expect(showToast).toHaveBeenCalledTimes(1);
     expect(showToast).toHaveBeenCalledWith({
       body: expect.objectContaining({
-        title: 'oh-my-opencode-slim v2.0.0 is available.',
+        title: 'extendai-lab v2.0.0 is available.',
       }),
     });
     expect(cacheMocks.preparePackageUpdate).not.toHaveBeenCalled();
@@ -674,7 +551,7 @@ describe('auto-update-checker/index', () => {
     expect(showToast).toHaveBeenCalledTimes(1);
     expect(showToast).toHaveBeenCalledWith({
       body: {
-        title: 'OMO-Slim 1.9.0',
+        title: 'ExtendAI Lab 1.9.0',
         message:
           'v1.9.0 available. Auto-update skipped because the current version could not be compared safely.',
         variant: 'info',

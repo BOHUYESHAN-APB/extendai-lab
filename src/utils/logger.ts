@@ -2,8 +2,9 @@ import * as fs from 'node:fs';
 import { appendFile } from 'node:fs/promises';
 import * as os from 'node:os';
 import * as path from 'node:path';
+import { PLUGIN_LOG_LABEL } from '../config/identity';
 
-const LOG_PREFIX = 'oh-my-opencode-slim.';
+const LOG_PREFIX = `${PLUGIN_LOG_LABEL}.`;
 const LOG_SUFFIX = '.log';
 const RETENTION_MS = 7 * 24 * 60 * 60 * 1000; // 7 days
 

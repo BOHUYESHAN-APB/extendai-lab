@@ -1,9 +1,5 @@
 import * as path from 'node:path';
 import type { PluginInput } from '@opencode-ai/plugin';
-import {
-  ensureCompanionVersion,
-  loadCompanionManifestFromPackageRoot,
-} from '../../companion/updater';
 import { crossSpawn } from '../../utils/compat';
 import { log } from '../../utils/logger';
 import { preparePackageUpdate, resolveInstallContext } from './cache';
@@ -29,7 +25,7 @@ export function createAutoUpdateCheckerHook(
   ctx: PluginInput,
   options: AutoUpdateCheckerOptions = {},
 ) {
-  const { autoUpdate = true, companion } = options;
+  const { autoUpdate = true } = options;
 
   let hasChecked = false;
 
@@ -53,7 +49,7 @@ export function createAutoUpdateCheckerHook(
           return;
         }
 
-        runBackgroundUpdateCheck(ctx, autoUpdate, companion).catch((err) => {
+        runBackgroundUpdateCheck(ctx, autoUpdate).catch((err) => {
           log('[auto-update-checker] Background update check failed:', err);
         });
       }, 0);
@@ -71,7 +67,6 @@ let hasReconciledAtStartup = false;
 async function runBackgroundUpdateCheck(
   ctx: PluginInput,
   autoUpdate: boolean,
-  companion: AutoUpdateCheckerOptions['companion'],
 ): Promise<void> {
   // Startup reconciliation (run once per top-level startup)
   if (!hasReconciledAtStartup) {
@@ -134,7 +129,7 @@ async function runBackgroundUpdateCheck(
     if (latestInfo.latestMajorVersion) {
       showToast(
         ctx,
-        `OMO-Slim ${latestInfo.latestMajorVersion}`,
+        `ExtendAI Lab ${latestInfo.latestMajorVersion}`,
         `v${latestInfo.latestMajorVersion} available. Auto-update skipped because the current version could not be compared safely.`,
         'info',
         8000,
@@ -175,7 +170,7 @@ async function runBackgroundUpdateCheck(
   if (pluginInfo.isPinned) {
     showToast(
       ctx,
-      `OMO-Slim ${latestVersion}`,
+      `ExtendAI Lab ${latestVersion}`,
       `v${latestVersion} available.\nVersion is pinned. Update your plugin config to apply.`,
       'info',
       8000,
@@ -187,7 +182,7 @@ async function runBackgroundUpdateCheck(
   if (!autoUpdate) {
     showToast(
       ctx,
-      `OMO-Slim ${latestVersion}`,
+      `ExtendAI Lab ${latestVersion}`,
       `v${latestVersion} available. Auto-update is disabled.`,
       'info',
       8000,
@@ -200,7 +195,7 @@ async function runBackgroundUpdateCheck(
   if (!installDir) {
     showToast(
       ctx,
-      `OMO-Slim ${latestVersion}`,
+      `ExtendAI Lab ${latestVersion}`,
       `v${latestVersion} available. Auto-update could not prepare the active install.`,
       'info',
       8000,
@@ -215,8 +210,6 @@ async function runBackgroundUpdateCheck(
     let installedSkills: string[] = [];
     let stagedSkills: string[] = [];
     let customizedSkills: string[] = [];
-    let companionUpdated = false;
-    let companionWillRetry = false;
     const packageRoot = path.join(installDir, 'node_modules', PACKAGE_NAME);
     try {
       const syncResult = syncBundledSkillsFromPackage(packageRoot);
@@ -237,36 +230,6 @@ async function runBackgroundUpdateCheck(
       log('[auto-update-checker] Skill sync failed silently:', err);
     }
 
-    if (companion?.enabled === true) {
-      try {
-        const manifest = loadCompanionManifestFromPackageRoot(packageRoot);
-        const companionResult = await ensureCompanionVersion({
-          config: companion,
-          manifest: manifest ?? undefined,
-        });
-        if (companionResult.status === 'installed') {
-          companionUpdated = true;
-        } else if (companionResult.status === 'failed') {
-          companionWillRetry = true;
-          log(
-            '[auto-update-checker] Companion update failed; will retry on restart:',
-            companionResult.error,
-          );
-        } else if (companionResult.status === 'skipped') {
-          log(
-            '[auto-update-checker] Companion update skipped:',
-            companionResult.reason,
-          );
-        }
-      } catch (err) {
-        companionWillRetry = true;
-        log(
-          '[auto-update-checker] Companion update failed silently; will retry on restart:',
-          err,
-        );
-      }
-    }
-
     const messageLines = [`v${currentVersion} → v${latestVersion}`];
     if (installedSkills.length > 0) {
       messageLines.push(`Added bundled skills: ${installedSkills.join(', ')}`);
@@ -277,16 +240,11 @@ async function runBackgroundUpdateCheck(
     if (customizedSkills.length > 0) {
       messageLines.push(`Customized skills: ${customizedSkills.join(', ')}`);
     }
-    if (companionUpdated) {
-      messageLines.push('Companion updated.');
-    } else if (companionWillRetry) {
-      messageLines.push('Companion update will retry on restart.');
-    }
     messageLines.push('Restart OpenCode to apply.');
 
     showToast(
       ctx,
-      'OMO-Slim Updated!',
+      'ExtendAI Lab Updated!',
       messageLines.join('\n'),
       'success',
       8000,
@@ -297,7 +255,7 @@ async function runBackgroundUpdateCheck(
   } else {
     showToast(
       ctx,
-      `OMO-Slim ${latestVersion}`,
+      `ExtendAI Lab ${latestVersion}`,
       `v${latestVersion} available, but auto-update failed to install it. Check logs or retry manually.`,
       'error',
       8000,
@@ -309,8 +267,8 @@ async function runBackgroundUpdateCheck(
 function showMajorUpgradeToast(ctx: PluginInput, version: string): void {
   showToast(
     ctx,
-    `oh-my-opencode-slim v${version} is available.`,
-    'It requires OpenCode background subagents.\nRun: bunx oh-my-opencode-slim@latest install',
+    `extendai-lab v${version} is available.`,
+    'It requires OpenCode background subagents.\nRun: bunx extendai-lab@latest install',
     'info',
     12_000,
   );

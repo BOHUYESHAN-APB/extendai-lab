@@ -1,5 +1,9 @@
 import * as fs from 'node:fs';
 import { z } from 'zod';
+import {
+  LEGACY_PLUGIN_PRESET_ENV,
+  PLUGIN_PRESET_ENV,
+} from '../config/identity';
 import { findPluginConfigPaths, mergePluginConfigs } from '../config/loader';
 import { type PluginConfig, PluginConfigSchema } from '../config/schema';
 import { stripJsonComments } from './config-io';
@@ -146,7 +150,8 @@ function checkConfigFile(
 function checkPreset(
   mergedConfig: PluginConfig,
 ): PresetCheckResult | undefined {
-  const envPreset = process.env.OH_MY_OPENCODE_SLIM_PRESET;
+  const envPreset =
+    process.env[PLUGIN_PRESET_ENV] ?? process.env[LEGACY_PLUGIN_PRESET_ENV];
   const presetName = envPreset || mergedConfig.preset;
 
   if (presetName === undefined) {
@@ -256,7 +261,7 @@ export function formatJsonDoctorResult(result: DoctorResult): string {
 
 export async function doctor(args: DoctorArgs): Promise<number> {
   if (args.help) {
-    console.log(`Usage: oh-my-opencode-slim doctor [OPTIONS]
+    console.log(`Usage: extendai-lab doctor [OPTIONS]
 
 Options:
   --json              Print diagnostics as JSON

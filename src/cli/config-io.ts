@@ -10,6 +10,10 @@ import {
 } from 'node:fs';
 import { homedir } from 'node:os';
 import { dirname, join } from 'node:path';
+import {
+  LEGACY_PLUGIN_PACKAGE_NAME,
+  PLUGIN_PACKAGE_NAME,
+} from '../config/identity';
 import { crossSpawn } from '../utils/compat';
 import {
   ensureConfigDir,
@@ -27,7 +31,8 @@ import type {
   OpenCodeConfig,
 } from './types';
 
-const PACKAGE_NAME = 'oh-my-opencode-slim';
+const PACKAGE_NAME = PLUGIN_PACKAGE_NAME;
+const LEGACY_PACKAGE_NAMES = [LEGACY_PLUGIN_PACKAGE_NAME];
 const DEFAULT_OPENCODE_AGENTS_TO_DISABLE = ['explore', 'general'] as const;
 
 function isString(value: unknown): value is string {
@@ -126,7 +131,12 @@ function isPluginEntry(entry: string): boolean {
   return (
     entry === PACKAGE_NAME ||
     entry.startsWith(`${PACKAGE_NAME}@`) ||
-    (entry.startsWith('file://') && entry.includes(PACKAGE_NAME)) ||
+    LEGACY_PACKAGE_NAMES.some(
+      (name) => entry === name || entry.startsWith(`${name}@`),
+    ) ||
+    (entry.startsWith('file://') &&
+      (entry.includes(PACKAGE_NAME) ||
+        LEGACY_PACKAGE_NAMES.some((name) => entry.includes(name)))) ||
     isLocalPackageRootEntry(entry)
   );
 }
@@ -462,7 +472,7 @@ export async function addPluginToOpenCodeConfig(): Promise<ConfigMergeResult> {
 
     const pluginEntry = getPluginEntry();
 
-    // Remove existing oh-my-opencode-slim entries
+    // Remove existing entries for this plugin and its legacy package name
     const filteredPlugins = plugins.filter(
       (plugin) => !isMatchingPluginEntry(plugin),
     );

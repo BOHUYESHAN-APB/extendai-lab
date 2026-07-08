@@ -457,7 +457,7 @@ export function createAgents(
 
   // 2b. Backward compat: if council has no preset override and still uses the
   // hardcoded default model, fall back to the deprecated council.master.model.
-  // See https://github.com/alvinunreal/oh-my-opencode-slim/issues/369
+  // Historical note: this behavior came from an upstream issue in the OMOS fork line.
   const legacyMasterModel = config?.council?._legacyMasterModel;
   if (legacyMasterModel) {
     const councilAgent = builtInSubAgents.find((a) => a.name === 'council');

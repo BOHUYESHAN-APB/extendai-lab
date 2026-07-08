@@ -10,7 +10,6 @@ import {
   manualBackgroundSubagentsInstructions,
   writeBackgroundSubagentsBlock,
 } from './background-subagents';
-import { installCompanion } from './companion';
 import {
   addPluginToOpenCodeConfig,
   addPluginToOpenCodeTuiConfig,
@@ -47,13 +46,13 @@ const SYMBOLS = {
   star: `${YELLOW}★${RESET}`,
 };
 
-const GITHUB_REPO = 'alvinunreal/oh-my-opencode-slim';
+const GITHUB_REPO = 'BOHUYESHAN-APB/extendai-lab';
 const GITHUB_URL = `https://github.com/${GITHUB_REPO}`;
 
 function printHeader(isUpdate: boolean): void {
   console.log();
   console.log(
-    `${BOLD}oh-my-opencode-slim ${isUpdate ? 'Update' : 'Install'}${RESET}`,
+    `${BOLD}extendai-lab ${isUpdate ? 'Update' : 'Install'}${RESET}`,
   );
   console.log('='.repeat(30));
   console.log();
@@ -232,45 +231,6 @@ export async function configureBackgroundSubagents(
   return { enabledNow: false, configuredTarget: target };
 }
 
-export async function shouldInstallCompanion(
-  config: InstallConfig,
-): Promise<boolean> {
-  if (config.companion === 'yes') {
-    return true;
-  }
-  if (config.companion === 'no') return false;
-
-  if (config.dryRun) {
-    printInfo(
-      'Dry run mode - would ask to install the desktop companion (default: no).',
-    );
-    config.companion = 'no';
-    return false;
-  }
-
-  if (!process.stdin.isTTY) {
-    printInfo(
-      'Skipped desktop companion prompt in non-TTY mode. Use --companion=yes to install it.',
-    );
-    config.companion = 'no';
-    return false;
-  }
-
-  console.log();
-  printInfo('The optional desktop companion shows live agent activity.');
-  const shouldInstall = await confirm(
-    'Install and enable the desktop companion?',
-    false,
-  );
-  config.companion = shouldInstall ? 'yes' : 'no';
-
-  if (!shouldInstall) {
-    printInfo('Desktop companion install skipped.');
-  }
-
-  return shouldInstall;
-}
-
 function handleStepResult(
   result: ConfigMergeResult,
   successMsg: string,
@@ -285,31 +245,14 @@ function handleStepResult(
   return true;
 }
 
-function handleOptionalCompanionResult(result: ConfigMergeResult): void {
-  if (result.success) {
-    printSuccess(
-      `Companion installed ${SYMBOLS.arrow} ${DIM}${result.configPath}${RESET}`,
-    );
-    return;
-  }
-
-  printWarning(`Desktop companion install skipped: ${result.error}`);
-  printInfo(
-    'The desktop companion is optional; continuing plugin installation without it.',
-  );
-}
-
 async function runInstall(config: InstallConfig): Promise<number> {
   const detected = detectCurrentConfig();
   const isUpdate = detected.isInstalled;
 
   printHeader(isUpdate);
 
-  const companionInstall = await shouldInstallCompanion(config);
-
   let totalSteps = 7;
   if (config.installCustomSkills) totalSteps += 1;
-  if (companionInstall) totalSteps += 1;
   totalSteps += 1;
 
   let step = 1;
@@ -321,7 +264,7 @@ async function runInstall(config: InstallConfig): Promise<number> {
     const { ok } = await checkOpenCodeInstalled();
     if (!ok) return 1;
   }
-  printStep(step++, totalSteps, 'Adding oh-my-opencode-slim plugin...');
+  printStep(step++, totalSteps, 'Adding extendai-lab plugin...');
   if (config.dryRun) {
     printInfo('Dry run mode - skipping plugin installation');
   } else {
@@ -374,14 +317,7 @@ async function runInstall(config: InstallConfig): Promise<number> {
   printStep(step++, totalSteps, 'Configuring OpenCode background subagents...');
   const backgroundSubagents = await configureBackgroundSubagents(config);
 
-  if (companionInstall) {
-    printStep(step++, totalSteps, 'Installing desktop companion binary...');
-    const companionResult = await installCompanion(config);
-    handleOptionalCompanionResult(companionResult);
-    if (!companionResult.success) config.companion = 'no';
-  }
-
-  printStep(step++, totalSteps, 'Writing oh-my-opencode-slim configuration...');
+  printStep(step++, totalSteps, 'Writing extendai-lab configuration...');
   if (config.dryRun) {
     const liteConfig = generateLiteConfig(config);
     printInfo('Dry run mode - configuration that would be written:');
@@ -534,7 +470,7 @@ async function runInstall(config: InstallConfig): Promise<number> {
   const altProviders = 'For the full configuration reference, see:';
   console.log(altProviders);
   const docsUrl =
-    'https://github.com/alvinunreal/oh-my-opencode-slim/' +
+    'https://github.com/BOHUYESHAN-APB/extendai-lab/' +
     'blob/master/docs/configuration.md';
   console.log(`  ${BLUE}${docsUrl}${RESET}`);
   console.log();
@@ -554,7 +490,6 @@ export async function install(args: InstallArgs): Promise<number> {
     reset: args.reset ?? false,
     backgroundSubagents: args.backgroundSubagents ?? 'ask',
     backgroundSubagentsTarget: args.backgroundSubagentsTarget,
-    companion: args.companion,
   };
 
   return runInstall(config);

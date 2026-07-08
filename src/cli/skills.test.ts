@@ -20,14 +20,11 @@ describe('skills permissions', () => {
     // Oracle should have simplify allowed by default
     const oraclePerms = getSkillPermissionsForAgent('oracle');
     expect(oraclePerms.simplify).toBe('allow');
+    expect(oraclePerms['requesting-code-review']).toBe('allow');
 
     const orchestratorPerms = getSkillPermissionsForAgent('orchestrator');
     expect(orchestratorPerms.clonedeps).toBe('allow');
-    expect(orchestratorPerms.deepwork).toBe('allow');
-    expect(orchestratorPerms.reflect).toBe('allow');
-    expect(orchestratorPerms['release-smoke-test']).toBe('allow');
-    expect(orchestratorPerms.worktrees).toBe('allow');
-    expect(orchestratorPerms['oh-my-opencode-slim']).toBe('allow');
+    expect(orchestratorPerms.codemap).toBe('allow');
   });
 
   it('should honor explicit skill list overrides', () => {

@@ -24,7 +24,7 @@ describe('providers', () => {
     });
 
     expect(config.$schema).toBe(
-      'https://unpkg.com/oh-my-opencode-slim@latest/oh-my-opencode-slim.schema.json',
+      'https://unpkg.com/extendai-lab@latest/extendai-lab.schema.json',
     );
     expect(config.preset).toBe('openai');
     expect(config.disabled_agents).toBeUndefined();
@@ -137,28 +137,12 @@ describe('providers', () => {
     expect((config.tmux as any).layout).toBe('main-vertical');
   });
 
-  test('generateLiteConfig companion: yes', () => {
-    const config = generateLiteConfig({
-      hasTmux: false,
-      installCustomSkills: false,
-      backgroundSubagents: 'no',
-      reset: false,
-      companion: 'yes',
-    });
-
-    expect(config.companion).toBeDefined();
-    expect((config.companion as any).enabled).toBe(true);
-    expect((config.companion as any).position).toBe('bottom-right');
-    expect((config.companion as any).size).toBe('medium');
-  });
-
-  test('generateLiteConfig companion: no or omitted', () => {
+  test('generateLiteConfig does not include companion defaults', () => {
     const configYes = generateLiteConfig({
       hasTmux: false,
       installCustomSkills: false,
       backgroundSubagents: 'no',
       reset: false,
-      companion: 'no',
     });
     expect(configYes.companion).toBeUndefined();
 

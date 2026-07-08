@@ -4,7 +4,9 @@ This document provides guidelines for AI agents operating in this repository.
 
 ## Project Overview
 
-**oh-my-opencode-slim** - A lightweight agent orchestration plugin for OpenCode, a slimmed-down fork of oh-my-opencode. Built with TypeScript, Bun, and Biome.
+**ExtendAI Lab** - A heavily pruned OpenCode plugin fork built on an imported
+`oh-my-opencode-slim` skeleton. The repository is being reshaped into a reduced
+ExtendAI core with domain-focused research automation as the long-term target.
 
 ## Commands
 
@@ -63,7 +65,7 @@ bun test -t "test-name-pattern"
 ## Project Structure
 
 ```
-oh-my-opencode-slim/
+extendai-lab/
 ├── src/
 │   ├── agents/       # Agent factories (orchestrator, explorer, oracle, etc.)
 │   ├── cli/          # CLI entry point

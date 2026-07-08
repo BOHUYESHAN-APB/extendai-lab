@@ -1,8 +1,6 @@
 import type { Plugin, ToolDefinition } from '@opencode-ai/plugin';
 import { createAgents, getAgentConfigs, getDisabledAgents } from './agents';
 import { buildOrchestratorPrompt } from './agents/orchestrator';
-import { CompanionManager } from './companion/manager';
-import { ensureCompanionVersion } from './companion/updater';
 import {
   type AgentOverrideConfig,
   deepMerge,
@@ -11,6 +9,11 @@ import {
 } from './config';
 import { parseList } from './config/agent-mcps';
 import { AGENT_ALIASES } from './config/constants';
+import {
+  PLUGIN_DISABLE_ENV,
+  PLUGIN_LOG_LABEL,
+  PLUGIN_PACKAGE_NAME,
+} from './config/identity';
 import {
   getActiveRuntimePreset,
   getPreviousRuntimePreset,
@@ -21,20 +24,16 @@ import {
   createApplyPatchHook,
   createAutoUpdateCheckerHook,
   createChatHeadersHook,
-  createDeepworkCommandHook,
   createDelegateTaskRetryHook,
   createFilterAvailableSkillsHook,
   createJsonErrorRecoveryHook,
-  createLoopCommandHook,
   createPhaseReminderHook,
   createPostFileToolNudgeHook,
-  createReflectCommandHook,
   createTaskSessionManagerHook,
   ForegroundFallbackManager,
 } from './hooks';
 import { processImageAttachments } from './hooks/image-hook';
 import type { MessageWithParts } from './hooks/types';
-import { createInterviewManager } from './interview';
 import { createBuiltinMcps } from './mcp';
 import {
   getMultiplexer,
@@ -76,14 +75,14 @@ async function appLog(
 ): Promise<void> {
   try {
     await ctx.client.app.log({
-      body: { service: 'oh-my-opencode-slim', level, message },
+      body: { service: PLUGIN_LOG_LABEL, level, message },
     });
   } catch {
     // client.app.log may deadlock or be unavailable; stderr is the
     // fallback
     const prefix =
       level === 'error' ? 'ERROR' : level === 'warn' ? 'WARN' : 'INFO';
-    console.error(`[oh-my-opencode-slim] ${prefix}: ${message}`);
+    console.error(`[${PLUGIN_LOG_LABEL}] ${prefix}: ${message}`);
   }
 }
 
@@ -116,12 +115,12 @@ async function probeJSDOM(): Promise<string | null> {
 // re-runs, it checks this variable and applies the runtime preset instead
 // of the config file's preset. State lives in config/runtime-preset.ts.
 
-const OhMyOpenCodeLite: Plugin = async (ctx) => {
+const ExtendAiLabPlugin: Plugin = async (ctx) => {
   const sessionId = new Date().toISOString().replace(/[-:]/g, '').slice(0, 15);
   initLogger(sessionId);
 
   if (isPluginDisabledByEnv()) {
-    log('[plugin] disabled by OH_MY_OPENCODE_SLIM_DISABLE');
+    log(`[plugin] disabled by ${PLUGIN_DISABLE_ENV}`);
     return {};
   }
 
@@ -150,14 +149,9 @@ const OhMyOpenCodeLite: Plugin = async (ctx) => {
   let applyPatchHook: ReturnType<typeof createApplyPatchHook>;
   let jsonErrorRecoveryHook: ReturnType<typeof createJsonErrorRecoveryHook>;
   let foregroundFallback: ForegroundFallbackManager;
-  let deepworkCommandHook: ReturnType<typeof createDeepworkCommandHook>;
-  let reflectCommandHook: ReturnType<typeof createReflectCommandHook>;
-  let loopCommandHook: ReturnType<typeof createLoopCommandHook>;
   let taskSessionManagerHook: ReturnType<typeof createTaskSessionManagerHook>;
   let backgroundJobBoard: BackgroundJobBoard;
-  let interviewManager: ReturnType<typeof createInterviewManager>;
   let presetManager: ReturnType<typeof createPresetManager>;
-  let companionManager: CompanionManager;
   let councilTools: ReturnType<typeof createCouncilTool>;
   let cancelTaskTools: ReturnType<typeof createCancelTaskTool>;
   let acpRunTools: Record<string, ReturnType<typeof createAcpRunTool>>;
@@ -279,7 +273,6 @@ const OhMyOpenCodeLite: Plugin = async (ctx) => {
     // Initialize auto-update checker hook
     autoUpdateChecker = createAutoUpdateCheckerHook(ctx, {
       autoUpdate: config.autoUpdate ?? true,
-      companion: config.companion,
     });
 
     // Initialize phase reminder hook for workflow compliance
@@ -314,9 +307,6 @@ const OhMyOpenCodeLite: Plugin = async (ctx) => {
         Object.keys(runtimeChains).length > 0,
     );
 
-    deepworkCommandHook = createDeepworkCommandHook();
-    reflectCommandHook = createReflectCommandHook();
-    loopCommandHook = createLoopCommandHook();
     taskSessionManagerHook = createTaskSessionManagerHook(ctx, {
       maxSessionsPerAgent: config.backgroundJobs?.maxSessionsPerAgent ?? 2,
       readContextMinLines: config.backgroundJobs?.readContextMinLines ?? 10,
@@ -325,13 +315,7 @@ const OhMyOpenCodeLite: Plugin = async (ctx) => {
       shouldManageSession: (sessionID) =>
         sessionAgentMap.get(sessionID) === 'orchestrator',
     });
-    interviewManager = createInterviewManager(ctx, config);
     presetManager = createPresetManager(ctx, config);
-    companionManager = new CompanionManager(
-      `proc_${process.pid}`,
-      ctx.directory,
-      config.companion,
-    );
     cancelTaskTools = createCancelTaskTool({
       client: ctx.client,
       backgroundJobBoard,
@@ -365,7 +349,7 @@ const OhMyOpenCodeLite: Plugin = async (ctx) => {
     await appLog(
       ctx,
       'error',
-      `INIT FAILED: ${String(err)}. Report at github.com/alvinunreal/oh-my-opencode-slim/issues/310`,
+      `INIT FAILED: ${String(err)}. Report at github.com/BOHUYESHAN-APB/extendai-lab/issues`,
     );
     throw err;
   }
@@ -390,8 +374,8 @@ const OhMyOpenCodeLite: Plugin = async (ctx) => {
       `  tools:  ${toolCount} (expected >=${HEALTH_CHECK.minTools})`,
       `  mcps:   ${mcpCount} (expected >=${mcpThreshold})`,
       'This usually means a dependency failed to resolve (jsdom, etc).',
-      'If you recently updated opencode, see:',
-      '  github.com/alvinunreal/oh-my-opencode-slim/issues/310',
+      'If the problem persists, report it at:',
+      '  github.com/BOHUYESHAN-APB/extendai-lab/issues',
     ].join('\n');
     log(`[plugin] WARN: ${msg}`);
     await appLog(ctx, 'warn', msg);
@@ -413,25 +397,6 @@ const OhMyOpenCodeLite: Plugin = async (ctx) => {
       appLog(ctx, 'warn', msg).catch(() => {});
     }
   });
-
-  if (config.companion?.enabled === true) {
-    try {
-      const companionResult = await ensureCompanionVersion({
-        config: config.companion,
-        downloadTimeoutMs: 3_000,
-        lockTimeoutMs: 500,
-      });
-      if (companionResult.status === 'installed') {
-        log('[companion] updated before startup', companionResult.version);
-      } else if (companionResult.status === 'failed') {
-        log('[companion] startup update failed', companionResult.error);
-      }
-    } catch (err) {
-      log('[companion] startup update failed', String(err));
-    }
-  }
-
-  companionManager.onLoad();
 
   function resolveTuiVariantForModel(
     agentName: string,
@@ -464,7 +429,7 @@ const OhMyOpenCodeLite: Plugin = async (ctx) => {
   }
 
   return {
-    name: 'oh-my-opencode-slim',
+    name: PLUGIN_PACKAGE_NAME,
 
     agent: agents,
 
@@ -758,10 +723,6 @@ const OhMyOpenCodeLite: Plugin = async (ctx) => {
         agentConfigEntry.permission = agentPermission;
       }
 
-      interviewManager.registerCommand(opencodeConfig);
-      deepworkCommandHook.registerCommand(opencodeConfig);
-      reflectCommandHook.registerCommand(opencodeConfig);
-      loopCommandHook.registerCommand(opencodeConfig);
       presetManager.registerCommand(opencodeConfig);
     },
 
@@ -839,12 +800,6 @@ const OhMyOpenCodeLite: Plugin = async (ctx) => {
       // Handle auto-update checking
       await autoUpdateChecker.event(input);
 
-      await interviewManager.handleEvent(
-        input as {
-          event: { type: string; properties?: Record<string, unknown> };
-        },
-      );
-
       await taskSessionManagerHook.event(
         input as {
           event: {
@@ -853,41 +808,6 @@ const OhMyOpenCodeLite: Plugin = async (ctx) => {
           };
         },
       );
-
-      if (
-        event.type === 'permission.asked' ||
-        event.type === 'question.asked'
-      ) {
-        companionManager.onWaitingInput();
-      }
-
-      if (
-        event.type === 'permission.replied' ||
-        event.type === 'question.replied' ||
-        event.type === 'question.rejected'
-      ) {
-        companionManager.onInputResolved();
-      }
-
-      if (input.event.type === 'session.status') {
-        const props = input.event.properties as
-          | { sessionID?: string; status?: { type?: string } }
-          | undefined;
-        const sessionID = props?.sessionID;
-        companionManager.onSessionStatus({
-          sessionId: sessionID,
-          agent: sessionID ? sessionAgentMap.get(sessionID) : undefined,
-          status: props?.status?.type,
-        });
-      }
-
-      if (input.event.type === 'session.deleted') {
-        const props = input.event.properties as
-          | { info?: { id?: string }; sessionID?: string }
-          | undefined;
-        const sessionID = props?.info?.id ?? props?.sessionID;
-        companionManager.onSessionDeleted(sessionID);
-      }
 
       if (input.event.type === 'session.deleted') {
         const props = input.event.properties as
@@ -930,43 +850,7 @@ const OhMyOpenCodeLite: Plugin = async (ctx) => {
     },
 
     'command.execute.before': async (input, output) => {
-      await interviewManager.handleCommandExecuteBefore(
-        input as {
-          command: string;
-          sessionID: string;
-          arguments: string;
-        },
-        output as { parts: Array<{ type: string; text?: string }> },
-      );
-
       await presetManager.handleCommandExecuteBefore(
-        input as {
-          command: string;
-          sessionID: string;
-          arguments: string;
-        },
-        output as { parts: Array<{ type: string; text?: string }> },
-      );
-
-      await deepworkCommandHook.handleCommandExecuteBefore(
-        input as {
-          command: string;
-          sessionID: string;
-          arguments: string;
-        },
-        output as { parts: Array<{ type: string; text?: string }> },
-      );
-
-      await reflectCommandHook.handleCommandExecuteBefore(
-        input as {
-          command: string;
-          sessionID: string;
-          arguments: string;
-        },
-        output as { parts: Array<{ type: string; text?: string }> },
-      );
-
-      await loopCommandHook.handleCommandExecuteBefore(
         input as {
           command: string;
           sessionID: string;
@@ -999,14 +883,6 @@ const OhMyOpenCodeLite: Plugin = async (ctx) => {
 
       if (agent) {
         sessionAgentMap.set(input.sessionID, agent);
-        // A chat message means this session is actively working. This also
-        // covers the race where session.status busy fires before the
-        // session's agent is known.
-        companionManager.onSessionStatus({
-          sessionId: input.sessionID,
-          agent,
-          status: 'busy',
-        });
       }
     },
 
@@ -1180,7 +1056,7 @@ const OhMyOpenCodeLite: Plugin = async (ctx) => {
   };
 };
 
-export default OhMyOpenCodeLite;
+export default ExtendAiLabPlugin;
 
 export type {
   AgentName,

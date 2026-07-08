@@ -90,8 +90,8 @@ class AcpClient {
       protocolVersion: 1,
       clientCapabilities: {},
       clientInfo: {
-        name: 'oh-my-opencode-slim',
-        title: 'oh-my-opencode-slim ACP bridge',
+        name: 'extendai-lab',
+        title: 'extendai-lab ACP bridge',
       },
     });
     this.authMethods = readAuthMethods(init);

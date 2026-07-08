@@ -2,6 +2,13 @@ import * as fs from 'node:fs';
 import * as path from 'node:path';
 import { stripJsonComments } from '../cli/config-io';
 import { getConfigSearchDirs } from '../cli/paths';
+import {
+  LEGACY_PLUGIN_PRESET_ENV,
+  PLUGIN_CONFIG_BASENAMES,
+  PLUGIN_LOG_LABEL,
+  PLUGIN_PRESET_ENV,
+  PLUGIN_PROMPTS_DIR_NAMES,
+} from './identity';
 import { type PluginConfig, PluginConfigSchema } from './schema';
 
 /**
@@ -39,8 +46,6 @@ export interface LoadPluginConfigOptions {
   silent?: boolean;
 }
 
-const PROMPTS_DIR_NAME = 'oh-my-opencode-slim';
-
 /**
  * Load and validate plugin configuration from a specific file path.
  * Supports both .json and .jsonc formats (JSON with comments).
@@ -76,7 +81,7 @@ function loadConfigFromPath(
       });
       if (!options?.silent) {
         console.warn(
-          `[oh-my-opencode-slim] Invalid JSON in ${configPath}:`,
+          `[${PLUGIN_LOG_LABEL}] Invalid JSON in ${configPath}:`,
           message,
         );
       }
@@ -92,7 +97,7 @@ function loadConfigFromPath(
         formatted: result.error.format(),
       });
       if (!options?.silent) {
-        console.warn(`[oh-my-opencode-slim] Invalid config at ${configPath}:`);
+        console.warn(`[${PLUGIN_LOG_LABEL}] Invalid config at ${configPath}:`);
         console.warn(result.error.format());
       }
       return null;
@@ -113,7 +118,7 @@ function loadConfigFromPath(
       });
       if (!options?.silent) {
         console.warn(
-          `[oh-my-opencode-slim] Error reading config from ${configPath}:`,
+          `[${PLUGIN_LOG_LABEL}] Error reading config from ${configPath}:`,
           error.message,
         );
       }
@@ -126,7 +131,7 @@ function loadConfigFromPath(
  * Find existing config file path, preferring .jsonc over .json.
  * Checks for .jsonc first, then falls back to .json.
  *
- * @param basePath - Base path without extension (e.g., /path/to/oh-my-opencode-slim)
+ * @param basePath - Base path without extension (e.g., /path/to/extendai-lab)
  * @returns Path to existing config file, or null if neither exists
  */
 function findConfigPath(basePath: string): string | null {
@@ -145,12 +150,14 @@ function findConfigPath(basePath: string): string | null {
 
 function findConfigPathInDirs(
   configDirs: string[],
-  baseName: string,
+  baseNames: readonly string[],
 ): string | null {
   for (const configDir of configDirs) {
-    const configPath = findConfigPath(path.join(configDir, baseName));
-    if (configPath) {
-      return configPath;
+    for (const baseName of baseNames) {
+      const configPath = findConfigPath(path.join(configDir, baseName));
+      if (configPath) {
+        return configPath;
+      }
     }
   }
 
@@ -160,7 +167,7 @@ function findConfigPathInDirs(
 /**
  * Find plugin config paths (user and project) for a given directory.
  * User config uses getConfigSearchDirs() for lookup.
- * Project config uses <directory>/.opencode/oh-my-opencode-slim.
+ * Project config uses <directory>/.opencode/<plugin-name>.
  *
  * @param directory - Project directory to search for .opencode config
  * @returns Object with userConfigPath and projectConfigPath (null if not found)
@@ -171,16 +178,17 @@ export function findPluginConfigPaths(directory: string): {
 } {
   const userConfigPath = findConfigPathInDirs(
     getConfigSearchDirs(),
-    'oh-my-opencode-slim',
+    PLUGIN_CONFIG_BASENAMES,
   );
 
-  const projectConfigBasePath = path.join(
-    directory,
-    '.opencode',
-    'oh-my-opencode-slim',
-  );
-
-  const projectConfigPath = findConfigPath(projectConfigBasePath);
+  let projectConfigPath: string | null = null;
+  for (const baseName of PLUGIN_CONFIG_BASENAMES) {
+    const candidate = findConfigPath(path.join(directory, '.opencode', baseName));
+    if (candidate) {
+      projectConfigPath = candidate;
+      break;
+    }
+  }
 
   return { userConfigPath, projectConfigPath };
 }
@@ -205,10 +213,6 @@ export function mergePluginConfigs(
     fallback: deepMerge(base.fallback, override.fallback),
     council: deepMerge(base.council, override.council),
     acpAgents: deepMerge(base.acpAgents, override.acpAgents),
-    companion: deepMerge(
-      base.companion as Record<string, unknown> | undefined,
-      override.companion as Record<string, unknown> | undefined,
-    ) as PluginConfig['companion'],
   };
 }
 
@@ -255,9 +259,10 @@ export function deepMerge<T extends Record<string, unknown>>(
  * Load plugin configuration from user and project config files, merging them appropriately.
  *
  * Configuration is loaded from two locations:
- * 1. User config: $OPENCODE_CONFIG_DIR/oh-my-opencode-slim.jsonc or .json,
- *    or ~/.config/opencode/oh-my-opencode-slim.jsonc or .json (or $XDG_CONFIG_HOME)
- * 2. Project config: <directory>/.opencode/oh-my-opencode-slim.jsonc or .json
+ * 1. User config: $OPENCODE_CONFIG_DIR/extendai-lab.jsonc or .json,
+ *    or the legacy oh-my-opencode-slim name.
+ * 2. Project config: <directory>/.opencode/extendai-lab.jsonc or .json,
+ *    or the legacy oh-my-opencode-slim name.
  *
  * JSONC format is preferred over JSON (allows comments and trailing commas).
  * Project config takes precedence over user config. Nested objects (agents, tmux) are
@@ -289,7 +294,8 @@ export function loadPluginConfig(
   config = migrateTmuxToMultiplexer(config);
 
   // Override preset from environment variable if set
-  const envPreset = process.env.OH_MY_OPENCODE_SLIM_PRESET;
+  const envPreset =
+    process.env[PLUGIN_PRESET_ENV] ?? process.env[LEGACY_PLUGIN_PRESET_ENV];
   if (envPreset) {
     config.preset = envPreset;
   }
@@ -314,23 +320,9 @@ export function loadPluginConfig(
         message,
       });
       if (!options?.silent) {
-        console.warn(`[oh-my-opencode-slim] ${message}`);
+        console.warn(`[${PLUGIN_LOG_LABEL}] ${message}`);
       }
     }
-  }
-
-  // Normalize companion config defaults
-  if (config.companion) {
-    config.companion = {
-      enabled: config.companion.enabled ?? false,
-      binaryPath: config.companion.binaryPath,
-      position: config.companion.position ?? 'bottom-right',
-      size: config.companion.size ?? 'medium',
-      gifPack: config.companion.gifPack ?? 'default',
-      loopStyle: config.companion.loopStyle ?? 'classic',
-      speed: config.companion.speed ?? 1,
-      debug: config.companion.debug ?? false,
-    };
   }
 
   return config;
@@ -367,27 +359,40 @@ export function loadAgentPrompt(
     preset && /^[a-zA-Z0-9_-]+$/.test(preset) ? preset : undefined;
 
   const searchDirs: string[] = [];
+  const pushSearchDir = (candidate: string): void => {
+    if (!searchDirs.includes(candidate)) {
+      searchDirs.push(candidate);
+    }
+  };
 
   // Lookup order preference:
   // 1. Project preset dir
-  if (projectDirectory && presetDirName) {
-    searchDirs.push(
-      path.join(projectDirectory, '.opencode', PROMPTS_DIR_NAME, presetDirName),
-    );
+  for (const promptsDirName of PLUGIN_PROMPTS_DIR_NAMES) {
+    if (projectDirectory && presetDirName) {
+      pushSearchDir(
+        path.join(projectDirectory, '.opencode', promptsDirName, presetDirName),
+      );
+    }
   }
   // 2. Project root dir
-  if (projectDirectory) {
-    searchDirs.push(path.join(projectDirectory, '.opencode', PROMPTS_DIR_NAME));
+  for (const promptsDirName of PLUGIN_PROMPTS_DIR_NAMES) {
+    if (projectDirectory) {
+      pushSearchDir(path.join(projectDirectory, '.opencode', promptsDirName));
+    }
   }
   // 3. User preset dirs
   if (presetDirName) {
     for (const userDir of getConfigSearchDirs()) {
-      searchDirs.push(path.join(userDir, PROMPTS_DIR_NAME, presetDirName));
+      for (const promptsDirName of PLUGIN_PROMPTS_DIR_NAMES) {
+        pushSearchDir(path.join(userDir, promptsDirName, presetDirName));
+      }
     }
   }
   // 4. User root dirs
   for (const userDir of getConfigSearchDirs()) {
-    searchDirs.push(path.join(userDir, PROMPTS_DIR_NAME));
+    for (const promptsDirName of PLUGIN_PROMPTS_DIR_NAMES) {
+      pushSearchDir(path.join(userDir, promptsDirName));
+    }
   }
 
   const readFirstPrompt = (
@@ -404,7 +409,7 @@ export function loadAgentPrompt(
         return fs.readFileSync(promptPath, 'utf-8');
       } catch (error) {
         console.warn(
-          `[oh-my-opencode-slim] ${errorPrefix} ${promptPath}:`,
+          `[${PLUGIN_LOG_LABEL}] ${errorPrefix} ${promptPath}:`,
           error instanceof Error ? error.message : String(error),
         );
       }

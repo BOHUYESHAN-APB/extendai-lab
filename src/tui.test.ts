@@ -3,6 +3,10 @@ import * as fs from 'node:fs';
 import * as os from 'node:os';
 import * as path from 'node:path';
 import {
+  LEGACY_PLUGIN_PRESET_ENV,
+  PLUGIN_DISABLE_ENV,
+} from './config/identity';
+import {
   getSidebarAgentNames,
   readConfigInvalid,
   splitSidebarModelId,
@@ -76,8 +80,8 @@ describe('readConfigInvalid', () => {
     originalEnv = { ...process.env };
     // Isolate from real user config and env presets
     delete process.env.OPENCODE_CONFIG_DIR;
-    delete process.env.OH_MY_OPENCODE_SLIM_PRESET;
-    configHome = fs.mkdtempSync(path.join(os.tmpdir(), 'omos-tui-env-'));
+    delete process.env[LEGACY_PLUGIN_PRESET_ENV];
+    configHome = fs.mkdtempSync(path.join(os.tmpdir(), 'extendai-tui-env-'));
     process.env.XDG_CONFIG_HOME = configHome;
   });
 
@@ -87,13 +91,13 @@ describe('readConfigInvalid', () => {
   });
 
   test('detects invalid config from the current directory without persisted state', () => {
-    const tempDir = fs.mkdtempSync(path.join(os.tmpdir(), 'omos-tui-'));
+    const tempDir = fs.mkdtempSync(path.join(os.tmpdir(), 'extendai-tui-'));
     try {
       const projectDir = path.join(tempDir, 'project');
       const configDir = path.join(projectDir, '.opencode');
       fs.mkdirSync(configDir, { recursive: true });
       fs.writeFileSync(
-        path.join(configDir, 'oh-my-opencode-slim.json'),
+        path.join(configDir, 'extendai-lab.json'),
         JSON.stringify({ agents: { oracle: { temperature: 5 } } }),
       );
 
@@ -104,13 +108,13 @@ describe('readConfigInvalid', () => {
   });
 
   test('returns false for valid config', () => {
-    const tempDir = fs.mkdtempSync(path.join(os.tmpdir(), 'omos-tui-'));
+    const tempDir = fs.mkdtempSync(path.join(os.tmpdir(), 'extendai-tui-'));
     try {
       const projectDir = path.join(tempDir, 'project');
       const configDir = path.join(projectDir, '.opencode');
       fs.mkdirSync(configDir, { recursive: true });
       fs.writeFileSync(
-        path.join(configDir, 'oh-my-opencode-slim.json'),
+        path.join(configDir, 'extendai-lab.json'),
         JSON.stringify({ agents: { oracle: { model: 'valid/model' } } }),
       );
 
@@ -133,7 +137,7 @@ describe('tui plugin env disable', () => {
   });
 
   test('does not perform setup when plugin is disabled by env', async () => {
-    process.env.OH_MY_OPENCODE_SLIM_DISABLE = '1';
+    process.env[PLUGIN_DISABLE_ENV] = '1';
 
     let disposeRegistered = false;
     let renderRequested = false;

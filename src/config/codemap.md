@@ -48,7 +48,7 @@ The config system follows a layered architecture:
    ├─ User config (base) + Project config (override) → deep merge
    ├─ Preset resolution: preset → merge preset.agents with root agents
    ├─ Legacy tmux → multiplexer migration for backward compatibility
-   └─ Normalization: companion defaults, ACP agent defaults
+   └─ Normalization: ACP agent defaults
 
 4. Runtime Phase
    ├─ Active preset state persisted across plugin re-inits
@@ -160,7 +160,6 @@ This allows consumers to import directly from `src/config` rather than individua
 - `backgroundJobs`: Background job configuration
 - `fallback`: Failover/retry configuration
 - `council`: Council configuration with presets and execution modes
-- `companion`: Companion animation configuration
 - `acpAgents`: ACP agent configurations
 
 ### AgentOverrideConfig

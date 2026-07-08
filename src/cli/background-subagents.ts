@@ -6,8 +6,10 @@ export type BackgroundSubagentsMode = 'ask' | 'yes' | 'no';
 export type ShellKind = 'bash' | 'fish' | 'zsh';
 
 const ENV_NAME = 'OPENCODE_EXPERIMENTAL_BACKGROUND_SUBAGENTS';
-const START_MARKER = '# >>> oh-my-opencode-slim background subagents >>>';
-const END_MARKER = '# <<< oh-my-opencode-slim background subagents <<<';
+const START_MARKER = '# >>> extendai-lab background subagents >>>';
+const END_MARKER = '# <<< extendai-lab background subagents <<<';
+const LEGACY_START_MARKER = '# >>> oh-my-opencode-slim background subagents >>>';
+const LEGACY_END_MARKER = '# <<< oh-my-opencode-slim background subagents <<<';
 
 export function isBackgroundSubagentsEnabled(
   value: string | undefined,
@@ -85,11 +87,17 @@ export function upsertBackgroundSubagentsBlock(
   content: string,
   block: string,
 ): string {
-  const start = content.indexOf(START_MARKER);
-  const end = content.indexOf(END_MARKER);
+  const currentStart = content.indexOf(START_MARKER);
+  const currentEnd = content.indexOf(END_MARKER);
+  const legacyStart = content.indexOf(LEGACY_START_MARKER);
+  const legacyEnd = content.indexOf(LEGACY_END_MARKER);
+
+  const start = currentStart !== -1 ? currentStart : legacyStart;
+  const end = currentEnd !== -1 ? currentEnd : legacyEnd;
+  const endMarker = currentEnd !== -1 ? END_MARKER : LEGACY_END_MARKER;
 
   if (start !== -1 && end !== -1 && end > start) {
-    const afterEnd = end + END_MARKER.length;
+    const afterEnd = end + endMarker.length;
     return `${content.slice(0, start)}${block}${content.slice(afterEnd)}`;
   }
 

@@ -1,6 +1,10 @@
 import { existsSync, mkdirSync } from 'node:fs';
 import { homedir } from 'node:os';
 import { dirname, join } from 'node:path';
+import {
+  LEGACY_PLUGIN_CONFIG_BASENAME,
+  PLUGIN_CONFIG_BASENAME,
+} from '../config/identity';
 
 function getDefaultOpenCodeConfigDir(): string {
   const userConfigDir = process.env.XDG_CONFIG_HOME
@@ -68,11 +72,19 @@ export function getConfigJsonc(): string {
 }
 
 export function getLiteConfig(): string {
-  return join(getConfigDir(), 'oh-my-opencode-slim.json');
+  return join(getConfigDir(), `${PLUGIN_CONFIG_BASENAME}.json`);
 }
 
 export function getLiteConfigJsonc(): string {
-  return join(getConfigDir(), 'oh-my-opencode-slim.jsonc');
+  return join(getConfigDir(), `${PLUGIN_CONFIG_BASENAME}.jsonc`);
+}
+
+function getLegacyLiteConfig(): string {
+  return join(getConfigDir(), `${LEGACY_PLUGIN_CONFIG_BASENAME}.json`);
+}
+
+function getLegacyLiteConfigJsonc(): string {
+  return join(getConfigDir(), `${LEGACY_PLUGIN_CONFIG_BASENAME}.jsonc`);
 }
 
 export function getTuiConfig(): string {
@@ -92,6 +104,12 @@ export function getExistingLiteConfigPath(): string {
 
   const jsoncPath = getLiteConfigJsonc();
   if (existsSync(jsoncPath)) return jsoncPath;
+
+  const legacyJsonPath = getLegacyLiteConfig();
+  if (existsSync(legacyJsonPath)) return legacyJsonPath;
+
+  const legacyJsoncPath = getLegacyLiteConfigJsonc();
+  if (existsSync(legacyJsoncPath)) return legacyJsoncPath;
 
   return jsonPath;
 }

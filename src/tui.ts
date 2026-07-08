@@ -1,6 +1,7 @@
 import type { TuiPluginModule } from '@opencode-ai/plugin/tui';
 import type { JSX } from '@opentui/solid';
 import { createElement, insert, setProp } from '@opentui/solid';
+import { PLUGIN_PACKAGE_NAME } from './config/identity';
 import { DEFAULT_DISABLED_AGENTS, SUBAGENT_NAMES } from './config/constants';
 import { loadPluginConfig } from './config/loader';
 import {
@@ -10,7 +11,7 @@ import {
 } from './tui-state';
 import { isPluginDisabledByEnv } from './utils/env';
 
-const PLUGIN_NAME = 'oh-my-opencode-slim';
+const PLUGIN_NAME = PLUGIN_PACKAGE_NAME;
 const CONFIG_WARNING_COLOR = 'orange';
 const FALLBACK_SIDEBAR_AGENTS = SUBAGENT_NAMES.filter(
   (agent) =>
@@ -177,7 +178,7 @@ function renderSidebar(
         [
           box(
             { paddingLeft: 1, paddingRight: 1, backgroundColor: theme.accent },
-            [text({ fg: theme.background }, ['OMO-Slim'])],
+            [text({ fg: theme.background }, ['ExtendAI'])],
           ),
           text({ fg: theme.textMuted }, [`v${version}`]),
         ],

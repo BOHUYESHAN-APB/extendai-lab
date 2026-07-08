@@ -1,34 +1,91 @@
 # ExtendAI Lab
 
-Persistent agent orchestration for OpenCode 2.0.
+ExtendAI Lab is a heavily pruned OpenCode plugin fork for research automation.
 
-## Status
+This repository was forked from upstream `oh-my-opencode-slim` (OMOS), then cut
+back aggressively. We kept only the pieces that still help ExtendAI and are
+removing the product layers that belonged to OMOS rather than to the long-term
+ExtendAI core.
+
+## What This Repository Is
 
 This repository is the new mainline for ExtendAI Lab.
 
-The project is being reset around a cleaner 2.0 architecture with a lighter
-runtime, stronger persistence, and better alignment with OpenCode 2.0.
+The current codebase uses an OMOS-derived plugin skeleton, but it is not trying
+to preserve OMOS as a product. The working direction is:
 
-Implementation has not been migrated yet. This repository is being prepared as
-the canonical home before code and docs are moved in.
+- keep a small OpenCode plugin/runtime surface
+- rely on OpenCode native `plan`, `build`, and `review` where possible
+- keep agent roles mainly as permission boundaries
+- restore ExtendAI domain capability in thin, targeted layers
+
+## What We Kept From Upstream
+
+Only the parts that still pay for themselves:
+
+- plugin bootstrap and registration structure
+- useful MCP and tool wiring patterns
+- session and background-task support that still matches OpenCode
+- selected hooks and runtime utilities that solve real host gaps
+
+## What We Cut Or Are Cutting
+
+We are not carrying upstream OMOS forward as-is.
+
+The cleanup removes or de-emphasizes:
+
+- workflow layers that duplicate native OpenCode behavior
+- broad permanent agent and product surfaces that are not part of ExtendAI's
+  actual core
+- large user-facing documentation inherited from upstream OMOS
+- product identity that still reads like OMOS instead of ExtendAI
+
+## ExtendAI's Actual Core
+
+The real product value is domain capability for research and computational
+workflows, especially:
+
+- bioinformatics skill packs
+- literature retrieval and citation workflows
+- academic writing and document outputs
+- network pharmacology and knowledge-graph exploration
+- molecular docking, virtual screening, and drug-discovery workflows
+- automation that turns papers and databases into executable analysis
+
+## Documentation Ownership
+
+The public documentation in this repository is now ExtendAI-owned.
+
+We are not preserving the upstream OMOS README/docs set as the active product
+documentation. Upstream remains part of the lineage, but the README and `docs/`
+tree now describe ExtendAI's own direction, cleanup rules, and domain roadmap.
+
+Start here:
+
+- [Docs Index](docs/README.md)
+- [Installation](docs/installation.md)
+- [Configuration](docs/configuration.md)
+- [Skills](docs/skills.md)
+- [Discovery Contract](docs/extendai-discovery-contract.md)
+- [Core Cleanup](docs/extendai-core-cleanup.md)
+
+## Current Status
+
+The external identity cleanup is underway and the docs surface has been reset
+toward ExtendAI.
+
+Internal code still contains some legacy OMOS-era names and compatibility
+assumptions. Those remaining pieces are being evaluated case by case so we keep
+the useful substrate and discard the rest.
 
 ## Lineage
 
-Previous work remains available as the V1 series:
+Previous work remains available as V1 references:
 
-- `openagent-labforge` - earlier V1 line
-- `openagent-labforge-bio` - V1 domain-extended line
+- `openagent-labforge`
+- `openagent-labforge-bio`
 
-Those repositories will be kept as V1 references and migration sources.
-
-## Direction
-
-The initial 2.0 direction is:
-
-- OpenCode 2.0 first
-- persistent continuation with lower prompt noise
-- lighter orchestration core
-- domain extensions layered on top instead of mixed into the core
+These remain migration sources for domain packs and workflow ideas.
 
 ## License
 

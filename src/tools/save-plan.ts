@@ -8,7 +8,7 @@ export function createSavePlanTool(workspaceRoot: string): ToolDefinition {
     description: `Save a markdown implementation plan to .opencode/extendai-lab/plans/ and return the real saved path.
 
 Use this after the user approves a plan or explicitly asks you to persist it.
-This is especially useful inside deepwork or other multi-phase workflows when the
+This is especially useful inside longer multi-phase workflows when the
 plan should survive the current session.
 Do not claim the plan was saved unless this tool returns success.
 

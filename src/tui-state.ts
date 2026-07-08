@@ -1,6 +1,10 @@
 import * as fs from 'node:fs';
 import * as os from 'node:os';
 import * as path from 'node:path';
+import {
+  LEGACY_PLUGIN_STORAGE_DIR_NAME,
+  PLUGIN_STORAGE_DIR_NAME,
+} from './config/identity';
 
 export interface TuiSnapshot {
   version: 1;
@@ -9,7 +13,6 @@ export interface TuiSnapshot {
   agentVariants: Record<string, string>;
 }
 
-const STATE_DIR = 'oh-my-opencode-slim';
 const STATE_FILE = 'tui-state.json';
 
 function dataDir(): string {
@@ -19,7 +22,23 @@ function dataDir(): string {
 }
 
 export function getTuiStatePath(): string {
-  return path.join(dataDir(), 'opencode', 'storage', STATE_DIR, STATE_FILE);
+  return path.join(
+    dataDir(),
+    'opencode',
+    'storage',
+    PLUGIN_STORAGE_DIR_NAME,
+    STATE_FILE,
+  );
+}
+
+function getLegacyTuiStatePath(): string {
+  return path.join(
+    dataDir(),
+    'opencode',
+    'storage',
+    LEGACY_PLUGIN_STORAGE_DIR_NAME,
+    STATE_FILE,
+  );
 }
 
 function emptySnapshot(): TuiSnapshot {
@@ -48,7 +67,11 @@ export function readTuiSnapshot(): TuiSnapshot {
   try {
     return parseSnapshot(fs.readFileSync(getTuiStatePath(), 'utf8'));
   } catch {
-    return emptySnapshot();
+    try {
+      return parseSnapshot(fs.readFileSync(getLegacyTuiStatePath(), 'utf8'));
+    } catch {
+      return emptySnapshot();
+    }
   }
 }
 
@@ -56,7 +79,13 @@ export async function readTuiSnapshotAsync(): Promise<TuiSnapshot> {
   try {
     return parseSnapshot(await fs.promises.readFile(getTuiStatePath(), 'utf8'));
   } catch {
-    return emptySnapshot();
+    try {
+      return parseSnapshot(
+        await fs.promises.readFile(getLegacyTuiStatePath(), 'utf8'),
+      );
+    } catch {
+      return emptySnapshot();
+    }
   }
 }
 

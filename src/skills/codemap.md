@@ -5,7 +5,7 @@
 - Owns metadata-driven OpenCode custom skills shipped with this package
 - Maintains the skill contract artifacts (`SKILL.md`, `README.md`, per-skill helper files) that are copied into `${configDir}/skills` at install time
 - Preserves a canonical registry boundary: runtime code consumes skill definitions as data, not as executable plugin dependencies
-- Skills are partitioned into orchestrator-only workflows and general-purpose skills for broad reuse
+- Skills are limited to a small set of general-purpose support capabilities
 
 ## Design
 
@@ -20,10 +20,6 @@
 | `codemap/` | General-purpose | Repository mapping and codebase documentation skill |
 | `clonedeps/` | General-purpose | Workflow skill for dependency source mirroring and inspection |
 | `simplify/` | General-purpose | Readability and maintainability guidance skill |
-| `deepwork/` | Orchestrator-only | Heavy coding sessions, multi-phase implementation, and risky refactors |
-| `reflect/` | Orchestrator-only | Learning from repeated work and suggesting reusable improvements |
-| `worktrees/` | Orchestrator-only | Safe Git worktree lanes for parallel, risky, or isolated work |
-| `oh-my-opencode-slim/` | Orchestrator-only | Plugin configuration and self-improvement guidance |
 
 ### Installation Pipeline
 
@@ -55,10 +51,6 @@
   - `src/skills/simplify/SKILL.md`
   - `src/skills/codemap/SKILL.md`
   - `src/skills/clonedeps/SKILL.md`
-  - `src/skills/deepwork/SKILL.md`
-  - `src/skills/reflect/SKILL.md`
-  - `src/skills/worktrees/SKILL.md`
-  - `src/skills/oh-my-opencode-slim/SKILL.md`
 - `package.json` scripts (`verify:release`, `build`) rely on these assets to ensure install-time skill availability
 
 ### Permission System

@@ -2,7 +2,7 @@
 
 ## Responsibility
 
-Core plugin implementation for **oh-my-opencode-slim**, providing:
+Core plugin implementation for the reduced **ExtendAI Lab** runtime, providing:
 - Main plugin initialization and OpenCode integration (`index.ts`)
 - Terminal User Interface (TUI) sidebar plugin for agent status display (`tui.ts`)
 - TUI state persistence and synchronization across sessions (`tui-state.ts`)
@@ -54,7 +54,6 @@ OpenCode Core → Plugin Initialization (index.ts)
 8. **Runtime Model Resolution**: Resolves model arrays to single models for startup
 9. **TUI State Sync**: `recordTuiAgentModels()` captures resolved models/variants for TUI display
 10. **Health Check**: Validates minimum agent/tool/MCP registrations
-11. **Companion Management**: Ensures companion version compatibility
 
 ### TUI Rendering Flow (tui.ts)
 
@@ -64,14 +63,14 @@ OpenCode Core → Plugin Initialization (index.ts)
 4. **Snapshot Loading**: Reads agent models/variants from `tui-state.ts`
 5. **Live Updates**: Sets up interval to refresh snapshot every 1000ms
 6. **Sidebar Rendering**: Renders sidebar with:
-   - Plugin header (OMO-Slim + version)
+   - Plugin header (ExtendAI + version)
    - Config status warning (if invalid)
    - Agent list with model/variant details
 7. **Lifecycle Management**: Cleans up interval on dispose
 
 ### State Persistence Flow (tui-state.ts)
 
-1. **State Path Resolution**: Determines XDG-compliant state directory (`~/.local/share/opencode/storage/oh-my-opencode-slim/tui-state.json`)
+1. **State Path Resolution**: Determines XDG-compliant state directory (`~/.local/share/opencode/storage/extendai-lab/tui-state.json`)
 2. **Snapshot Operations**:
    - `readTuiSnapshot()`: Reads and parses state file (returns empty snapshot on error)
    - `readTuiSnapshotAsync()`: Async variant for TUI rendering
@@ -86,8 +85,8 @@ Key event flows:
 
 1. **Session Lifecycle**:
    - `session.created` → register child session in `SubagentDepthTracker`
-   - `session.status` → multiplexer session management and companion updates
-   - `session.deleted` → cleanup depth tracker, session agent map, and companion state
+   - `session.status` → multiplexer session management
+   - `session.deleted` → cleanup depth tracker and session agent map
 
 2. **Message Updates**:
    - `message.updated` → record agent/model usage in TUI state
@@ -102,7 +101,7 @@ Key event flows:
    - `experimental.chat.messages.transform` → phase reminders, skill filtering, image attachment processing
 
 5. **Command Execution**:
-   - `command.execute.before` → interview, preset, deepwork, and reflect command hooks
+   - `command.execute.before` → preset command handling
 
 ## Integration
 
@@ -122,7 +121,6 @@ Key event flows:
 - **Hooks** (`src/hooks/`): Lifecycle hooks for auto-update, phase reminders, etc.
 - **Multiplexer** (`src/multiplexer/`): Tmux/Zellij session management for child sessions
 - **Council** (`src/council/`): Multi-LLM council orchestration
-- **Companion** (`src/companion/`): Companion version management
 - **Utils** (`src/utils/`): Logger, environment checks, subagent depth tracking
 
 ### Cross-Directory Flow
