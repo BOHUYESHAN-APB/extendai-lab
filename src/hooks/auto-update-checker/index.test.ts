@@ -1,4 +1,5 @@
 import { afterEach, beforeEach, describe, expect, mock, test } from 'bun:test';
+import { join } from 'node:path';
 
 const logMock = mock(() => {});
 
@@ -208,7 +209,7 @@ describe('auto-update-checker/index', () => {
       expect.objectContaining({ cwd: '/tmp/opencode' }),
     );
     expect(skillSyncMocks.syncBundledSkillsFromPackage).toHaveBeenCalledWith(
-      '/tmp/opencode/node_modules/extendai-lab',
+      join('/tmp/opencode', 'node_modules', 'extendai-lab'),
     );
     expect(showToast).toHaveBeenCalledWith({
       body: {
