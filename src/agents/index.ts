@@ -656,7 +656,6 @@ export function getAgentConfigs(
       sdkConfig.hidden = true;
     } else if (isSubagent(name)) {
       sdkConfig.mode = 'subagent';
-      sdkConfig.hidden = true;
     } else if (name === 'orchestrator') {
       sdkConfig.mode = 'primary';
       sdkConfig.hidden = true;

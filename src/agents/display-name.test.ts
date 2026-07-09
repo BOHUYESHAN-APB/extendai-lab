@@ -168,7 +168,7 @@ describe('displayName', () => {
 
     expect(sdkConfigs.advisor).toBeDefined();
     expect(sdkConfigs.advisor.mode).toBe('subagent');
-    expect(sdkConfigs.advisor.hidden).toBe(true);
+    expect(sdkConfigs.advisor.hidden).toBeUndefined();
 
     expect(sdkConfigs.oracle).toBeDefined();
     expect(sdkConfigs.oracle.mode).toBe('subagent');
