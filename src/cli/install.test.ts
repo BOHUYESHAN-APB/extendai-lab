@@ -21,7 +21,7 @@ const originalAddPluginToOpenCodeTuiConfig =
   actualConfigManager.addPluginToOpenCodeTuiConfig;
 const originalWarmOpenCodePluginCache =
   actualConfigManager.warmOpenCodePluginCache;
-const originalDisableDefaultAgents = actualConfigManager.disableDefaultAgents;
+const originalRestoreDefaultAgents = actualConfigManager.restoreDefaultAgents;
 const originalEnableLspByDefault = actualConfigManager.enableLspByDefault;
 const originalDetectCurrentConfig = actualConfigManager.detectCurrentConfig;
 const originalGenerateLiteConfig = actualConfigManager.generateLiteConfig;
@@ -89,10 +89,10 @@ mock.module('./config-manager', () => {
       enableInstallMocks
         ? { success: true, configPath: '/path' }
         : originalWarmOpenCodePluginCache(),
-    disableDefaultAgents: () =>
+    restoreDefaultAgents: () =>
       enableInstallMocks
         ? { success: true, configPath: '/path' }
-        : originalDisableDefaultAgents(),
+        : originalRestoreDefaultAgents(),
     enableLspByDefault: () =>
       enableInstallMocks
         ? { success: true, configPath: '/path' }

@@ -649,14 +649,17 @@ export function getAgentConfigs(
       // Council is callable both as a primary agent (user-facing)
       // and as a subagent (orchestrator can delegate to it)
       sdkConfig.mode = 'all';
+      sdkConfig.hidden = true;
     } else if (name === 'councillor') {
       // Internal agent - subagent mode, hidden from @ autocomplete
       sdkConfig.mode = 'subagent';
       sdkConfig.hidden = true;
     } else if (isSubagent(name)) {
       sdkConfig.mode = 'subagent';
+      sdkConfig.hidden = true;
     } else if (name === 'orchestrator') {
       sdkConfig.mode = 'primary';
+      sdkConfig.hidden = true;
     } else {
       sdkConfig.mode = 'subagent';
     }

@@ -14,12 +14,12 @@ import {
   addPluginToOpenCodeConfig,
   addPluginToOpenCodeTuiConfig,
   detectCurrentConfig,
-  disableDefaultAgents,
   enableLspByDefault,
   generateLiteConfig,
   getOpenCodePath,
   getOpenCodeVersion,
   isOpenCodeInstalled,
+  restoreDefaultAgents,
   warmOpenCodePluginCache,
   writeLiteConfig,
 } from './config-manager';
@@ -298,12 +298,12 @@ async function runInstall(config: InstallConfig): Promise<number> {
     }
   }
 
-  printStep(step++, totalSteps, 'Disabling OpenCode default agents...');
+  printStep(step++, totalSteps, 'Restoring OpenCode default agents...');
   if (config.dryRun) {
-    printInfo('Dry run mode - skipping agent disabling');
+    printInfo('Dry run mode - skipping default agent restore');
   } else {
-    const agentResult = disableDefaultAgents();
-    if (!handleStepResult(agentResult, 'Default agents disabled')) return 1;
+    const agentResult = restoreDefaultAgents();
+    if (!handleStepResult(agentResult, 'Default agents restored')) return 1;
   }
 
   printStep(step++, totalSteps, 'Enabling OpenCode LSP integration...');

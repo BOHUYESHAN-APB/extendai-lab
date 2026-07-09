@@ -55,6 +55,11 @@ function commands(): string[][] {
   return crossSpawnMock.mock.calls.map((call) => call[0] as string[]);
 }
 
+function isBinaryLookup(command: string[], binary: string): boolean {
+  return (command[0] === 'which' || command[0] === 'where') &&
+    command[1] === binary;
+}
+
 async function spawnSecondAgentTabPane(
   layout: 'main-vertical' | 'main-horizontal' | 'tiled',
 ): Promise<string[] | undefined> {
@@ -62,7 +67,7 @@ async function spawnSecondAgentTabPane(
   const zellij = new ZellijMultiplexer(layout, 60, 'agent-tab');
 
   crossSpawnMock.mockImplementation((command: string[]) => {
-    if (command[0] === 'which') {
+    if (isBinaryLookup(command, 'zellij')) {
       return createSpawnResult(0, '/usr/bin/zellij\n');
     }
     if (command.includes('list-tabs')) {
@@ -110,7 +115,7 @@ describe('ZellijMultiplexer', () => {
 
     crossSpawnMock.mockReset();
     crossSpawnMock.mockImplementation((command: string[]) => {
-      if (command[0] === 'which') {
+      if (isBinaryLookup(command, 'zellij')) {
         return createSpawnResult(0, '/usr/bin/zellij\n');
       }
       if (command.includes('list-panes')) {
@@ -175,7 +180,7 @@ describe('ZellijMultiplexer', () => {
     const zellij = new ZellijMultiplexer('main-vertical', 60, 'current-tab');
 
     crossSpawnMock.mockImplementation((command: string[]) => {
-      if (command[0] === 'which') {
+      if (isBinaryLookup(command, 'zellij')) {
         return createSpawnResult(0, '/usr/bin/zellij\n');
       }
       if (command.includes('list-panes')) {
@@ -202,7 +207,7 @@ describe('ZellijMultiplexer', () => {
     const zellij = new ZellijMultiplexer('main-vertical', 60, 'current-tab');
 
     crossSpawnMock.mockImplementation((command: string[]) => {
-      if (command[0] === 'which') {
+      if (isBinaryLookup(command, 'zellij')) {
         return createSpawnResult(0, '/usr/bin/zellij\n');
       }
       if (command.includes('list-panes')) {
@@ -261,7 +266,7 @@ describe('ZellijMultiplexer', () => {
     const zellij = new ZellijMultiplexer('main-vertical', 60, 'current-tab');
 
     crossSpawnMock.mockImplementation((command: string[]) => {
-      if (command[0] === 'which') {
+      if (isBinaryLookup(command, 'zellij')) {
         return createSpawnResult(0, '/usr/bin/zellij\n');
       }
       if (command.includes('list-panes')) {
@@ -298,7 +303,7 @@ describe('ZellijMultiplexer', () => {
     let currentTabId = 1;
 
     crossSpawnMock.mockImplementation((command: string[]) => {
-      if (command[0] === 'which') {
+      if (isBinaryLookup(command, 'zellij')) {
         return createSpawnResult(0, '/usr/bin/zellij\n');
       }
       if (command.includes('list-panes')) {

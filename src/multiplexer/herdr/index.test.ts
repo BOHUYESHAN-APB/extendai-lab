@@ -58,6 +58,11 @@ function commands(): string[][] {
   return crossSpawnMock.mock.calls.map((call) => call[0] as string[]);
 }
 
+function isBinaryLookup(command: string[], binary: string): boolean {
+  return (command[0] === 'which' || command[0] === 'where') &&
+    command[1] === binary;
+}
+
 describe('HerdrMultiplexer', () => {
   const originalHerdrEnv = process.env.HERDR_ENV;
   const originalHerdrPaneId = process.env.HERDR_PANE_ID;
@@ -68,7 +73,7 @@ describe('HerdrMultiplexer', () => {
 
     crossSpawnMock.mockReset();
     crossSpawnMock.mockImplementation((command: string[]) => {
-      if (command[0] === 'which') {
+      if (isBinaryLookup(command, 'herdr')) {
         return createSpawnResult(0, '/usr/bin/herdr\n');
       }
       if (command.includes('split')) {
@@ -98,8 +103,11 @@ describe('HerdrMultiplexer', () => {
 
     const allCommands = commands();
 
-    // 1. which herdr
-    expect(allCommands[0]).toEqual(['which', 'herdr']);
+    // 1. binary lookup
+    expect(allCommands[0]).toEqual([
+      process.platform === 'win32' ? 'where' : 'which',
+      'herdr',
+    ]);
 
     // 2. pane split
     expect(allCommands[1]).toEqual([
@@ -162,7 +170,7 @@ describe('HerdrMultiplexer', () => {
 
     expect(success).toBe(true);
     expect(commands()).toEqual([
-      ['which', 'herdr'],
+      [process.platform === 'win32' ? 'where' : 'which', 'herdr'],
       ['/usr/bin/herdr', 'pane', 'send-keys', 'w1:p2', 'ctrl+c'],
       ['/usr/bin/herdr', 'pane', 'close', 'w1:p2'],
     ]);
@@ -181,7 +189,7 @@ describe('HerdrMultiplexer', () => {
     const herdr = new HerdrMultiplexer('main-vertical', 60);
 
     crossSpawnMock.mockImplementation((command: string[]) => {
-      if (command[0] === 'which') {
+      if (isBinaryLookup(command, 'herdr')) {
         return createSpawnResult(0, '/usr/bin/herdr\n');
       }
       if (command.includes('close')) {
@@ -199,7 +207,7 @@ describe('HerdrMultiplexer', () => {
     const herdr = new HerdrMultiplexer('main-vertical', 60);
 
     crossSpawnMock.mockImplementation((command: string[]) => {
-      if (command[0] === 'which') {
+      if (isBinaryLookup(command, 'herdr')) {
         return createSpawnResult(0, '/usr/bin/herdr\n');
       }
       if (command.includes('close')) {
@@ -223,7 +231,7 @@ describe('HerdrMultiplexer', () => {
     const paneLine = createSplitResponse('w1:p9');
 
     crossSpawnMock.mockImplementation((command: string[]) => {
-      if (command[0] === 'which') {
+      if (isBinaryLookup(command, 'herdr')) {
         return createSpawnResult(0, '/usr/bin/herdr\n');
       }
       if (command.includes('split')) {
@@ -252,7 +260,7 @@ describe('HerdrMultiplexer', () => {
     });
 
     crossSpawnMock.mockImplementation((command: string[]) => {
-      if (command[0] === 'which') {
+      if (isBinaryLookup(command, 'herdr')) {
         return createSpawnResult(0, '/usr/bin/herdr\n');
       }
       if (command.includes('split')) {
@@ -276,7 +284,7 @@ describe('HerdrMultiplexer', () => {
     const herdr = new HerdrMultiplexer('main-vertical', 60);
 
     crossSpawnMock.mockImplementation((command: string[]) => {
-      if (command[0] === 'which') {
+      if (isBinaryLookup(command, 'herdr')) {
         return createSpawnResult(0, '/usr/bin/herdr\n');
       }
       if (command.includes('split')) {
@@ -300,7 +308,7 @@ describe('HerdrMultiplexer', () => {
     const herdr = new HerdrMultiplexer('main-vertical', 60);
 
     crossSpawnMock.mockImplementation((command: string[]) => {
-      if (command[0] === 'which') {
+      if (isBinaryLookup(command, 'herdr')) {
         return createSpawnResult(0, '/usr/bin/herdr\n');
       }
       if (command.includes('split')) {
@@ -324,7 +332,7 @@ describe('HerdrMultiplexer', () => {
     const herdr = new HerdrMultiplexer('main-vertical', 60);
 
     crossSpawnMock.mockImplementation((command: string[]) => {
-      if (command[0] === 'which') {
+      if (isBinaryLookup(command, 'herdr')) {
         return createSpawnResult(0, '/usr/bin/herdr\n');
       }
       if (command.includes('split')) {

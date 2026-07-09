@@ -3,7 +3,7 @@
 import { afterEach, describe, expect, spyOn, test } from 'bun:test';
 import { mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
-import { join } from 'node:path';
+import { basename, join } from 'node:path';
 import {
   detectBackgroundSubagentsTarget,
   detectShellKind,
@@ -35,22 +35,17 @@ describe('background subagents helpers', () => {
   });
 
   test('detects shell startup targets including fish XDG config', () => {
-    expect(
-      detectBackgroundSubagentsTarget({ SHELL: '/bin/zsh' })?.endsWith(
-        '/.zshrc',
-      ),
-    ).toBe(true);
-    expect(
-      detectBackgroundSubagentsTarget({ SHELL: '/bin/bash' })?.endsWith(
-        '/.bashrc',
-      ),
-    ).toBe(true);
+    const zshTarget = detectBackgroundSubagentsTarget({ SHELL: '/bin/zsh' });
+    const bashTarget = detectBackgroundSubagentsTarget({ SHELL: '/bin/bash' });
+
+    expect(basename(zshTarget ?? '')).toBe('.zshrc');
+    expect(basename(bashTarget ?? '')).toBe('.bashrc');
     expect(
       detectBackgroundSubagentsTarget({
         SHELL: '/usr/bin/fish',
         XDG_CONFIG_HOME: '/tmp/xdg',
-      }),
-    ).toBe('/tmp/xdg/fish/conf.d/opencode-background-subagents.fish');
+        }),
+    ).toBe(join('/tmp/xdg', 'fish', 'conf.d', 'opencode-background-subagents.fish'));
   });
 
   test('builds shell-specific managed blocks with true', () => {
@@ -176,7 +171,7 @@ describe('configureBackgroundSubagents', () => {
         backgroundSubagents: 'yes',
       });
 
-      expect(result.configuredTarget?.endsWith('/.zshrc')).toBe(true);
+      expect(basename(result.configuredTarget ?? '')).toBe('.zshrc');
       expect(readFileSync(join(tempDir, '.zshrc'), 'utf8')).toContain(
         'OPENCODE_EXPERIMENTAL_BACKGROUND_SUBAGENTS',
       );

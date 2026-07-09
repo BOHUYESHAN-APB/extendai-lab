@@ -438,10 +438,9 @@ const ExtendAiLabPlugin: Plugin = async (ctx) => {
     mcp: mcps,
 
     config: async (opencodeConfig: Record<string, unknown>) => {
-      // Only set default_agent if not already configured by the user
-      // and the plugin config doesn't explicitly disable this behavior
+      // Only set default_agent when explicitly requested.
       if (
-        config.setDefaultAgent !== false &&
+        config.setDefaultAgent === true &&
         !(opencodeConfig as { default_agent?: string }).default_agent
       ) {
         (opencodeConfig as { default_agent?: string }).default_agent =

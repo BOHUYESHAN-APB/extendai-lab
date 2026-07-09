@@ -3,12 +3,37 @@ import * as fs from 'node:fs';
 import * as os from 'node:os';
 import * as path from 'node:path';
 
+import { PLUGIN_PACKAGE_NAME } from '../../config/identity';
+
 let shouldFailRename = false;
+let failCopyPathFragment: string | undefined;
+let failMkdirPathFragment: string | undefined;
 
 mock.module('node:fs', () => {
   const actualFs = require('node:fs');
   return {
     ...actualFs,
+    copyFileSync: (src: string, dest: string) => {
+      if (
+        failCopyPathFragment &&
+        (src.includes(failCopyPathFragment) || dest.includes(failCopyPathFragment))
+      ) {
+        throw new Error('Mocked copy failure');
+      }
+      return actualFs.copyFileSync(src, dest);
+    },
+    mkdirSync: (
+      target: string,
+      options?: {
+        recursive?: boolean;
+        mode?: number;
+      },
+    ) => {
+      if (failMkdirPathFragment && target.includes(failMkdirPathFragment)) {
+        throw new Error('Mocked mkdir failure');
+      }
+      return actualFs.mkdirSync(target, options);
+    },
     renameSync: (src: string, dest: string) => {
       if (shouldFailRename && src.includes('recovery-failure-test-skill')) {
         throw new Error('Mocked rename failure');
@@ -25,6 +50,10 @@ async function syncBundledSkillsFromPackage(packageRoot: string) {
   return module.syncBundledSkillsFromPackage(packageRoot, {
     skills: getFakeManagedSkills(packageRoot),
   });
+}
+
+function getDefaultManifestDir(configDir: string) {
+  return path.join(configDir, `.${PLUGIN_PACKAGE_NAME}`);
 }
 
 function getFakeManagedSkills(packageRoot: string) {
@@ -47,6 +76,8 @@ describe('syncBundledSkillsFromPackage', () => {
 
   beforeEach(() => {
     shouldFailRename = false;
+    failCopyPathFragment = undefined;
+    failMkdirPathFragment = undefined;
     origEnvConfigDir = process.env.OPENCODE_CONFIG_DIR;
     // Create a unique temporary directory for this test run
     const randomId = Math.random().toString(36).substring(2, 10);
@@ -172,7 +203,7 @@ describe('syncBundledSkillsFromPackage', () => {
     const unreadableDir = path.join(badSrcDir, 'locked-subdir');
     fs.mkdirSync(unreadableDir, { recursive: true });
     fs.writeFileSync(path.join(unreadableDir, 'secret.txt'), 'top secret');
-    fs.chmodSync(unreadableDir, 0o000);
+    failCopyPathFragment = 'locked-subdir';
 
     const result = await syncBundledSkillsFromPackage(fakePackageRoot);
 
@@ -335,8 +366,7 @@ describe('syncBundledSkillsFromPackage', () => {
     );
 
     const manifestPath = path.join(
-      fakeDestConfigDir,
-      '.oh-my-opencode-slim',
+      getDefaultManifestDir(fakeDestConfigDir),
       'skills-manifest.json',
     );
     expect(fs.existsSync(manifestPath)).toBe(true);
@@ -1505,7 +1535,7 @@ describe('syncBundledSkillsFromPackage', () => {
     );
   });
 
-  test('preserves managed skill when user only changes file mode', async () => {
+  test('handles a mode-only user change according to the platform-visible hash', async () => {
     const skillName = 'mode-customization-skill';
     const skillSrcDir = path.join(fakePackageRoot, 'src', 'skills', skillName);
     fs.mkdirSync(skillSrcDir, { recursive: true });
@@ -1523,6 +1553,7 @@ describe('syncBundledSkillsFromPackage', () => {
     );
     const managedHash = computeDirectoryHash(destSkillDir);
     fs.chmodSync(destSkillFile, 0o600);
+    const modeOnlyHash = computeDirectoryHash(destSkillDir);
     fs.writeFileSync(path.join(skillSrcDir, 'SKILL.md'), '# Updated');
 
     const manifestDir = path.join(fakeDestConfigDir, '.oh-my-opencode-slim');
@@ -1547,9 +1578,14 @@ describe('syncBundledSkillsFromPackage', () => {
 
     const result = await syncBundledSkillsFromPackage(fakePackageRoot);
 
-    expect(result.customized).toContain(skillName);
-    expect((fs.statSync(destSkillFile).mode & 0o777).toString(8)).toBe('600');
-    expect(fs.readFileSync(destSkillFile, 'utf-8')).toBe('# Original');
+    if (modeOnlyHash !== managedHash) {
+      expect(result.customized).toContain(skillName);
+      expect((fs.statSync(destSkillFile).mode & 0o777).toString(8)).toBe('600');
+      expect(fs.readFileSync(destSkillFile, 'utf-8')).toBe('# Original');
+    } else {
+      expect(result.installed).toContain(skillName);
+      expect(fs.readFileSync(destSkillFile, 'utf-8')).toBe('# Updated');
+    }
   });
 
   test('crash safe recovery: preserves most recent backup when renameSync fails', async () => {
@@ -1660,18 +1696,11 @@ describe('syncBundledSkillsFromPackage', () => {
       JSON.stringify({ version: '1.2.3' }),
     );
 
-    // Make fs mkdirSync throw on stagedSkillDir or hijack mkdirSync via mock module if possible and cleaner, OR lock it!
-    // Locking stagedParent updates directory
-    const stagedParent = path.dirname(stagedSkillDir);
-    fs.mkdirSync(stagedParent, { recursive: true });
-    fs.chmodSync(stagedParent, 0o000);
+    failMkdirPathFragment = path.join('skill-updates', '1.2.3', skillName);
 
     const result = await syncBundledSkillsFromPackage(fakePackageRoot);
 
     expect(result.failed).toContain(skillName);
     expect(result.skippedExisting).not.toContain(skillName);
-
-    // Reset permissions so afterEach cleanup succeeds
-    fs.chmodSync(stagedParent, 0o777);
   });
 });

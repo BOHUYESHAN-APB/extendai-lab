@@ -33,7 +33,7 @@ import type {
 
 const PACKAGE_NAME = PLUGIN_PACKAGE_NAME;
 const LEGACY_PACKAGE_NAMES = [LEGACY_PLUGIN_PACKAGE_NAME];
-const DEFAULT_OPENCODE_AGENTS_TO_DISABLE = ['explore', 'general'] as const;
+const DEFAULT_OPENCODE_AGENTS_TO_RESTORE = ['explore', 'general'] as const;
 
 function isString(value: unknown): value is string {
   return typeof value === 'string';
@@ -571,7 +571,7 @@ export function writeLiteConfig(
   }
 }
 
-export function disableDefaultAgents(): ConfigMergeResult {
+export function restoreDefaultAgents(): ConfigMergeResult {
   const configPath = getExistingConfigPath();
 
   try {
@@ -587,26 +587,31 @@ export function disableDefaultAgents(): ConfigMergeResult {
     const config = parsedConfig ?? {};
 
     const agent = (config.agent ?? {}) as Record<string, unknown>;
-    for (const agentName of DEFAULT_OPENCODE_AGENTS_TO_DISABLE) {
+    for (const agentName of DEFAULT_OPENCODE_AGENTS_TO_RESTORE) {
       const existing = agent[agentName];
-      agent[agentName] = {
-        ...(existing && typeof existing === 'object' && !Array.isArray(existing)
-          ? existing
-          : {}),
-        disable: true,
-      };
+      if (existing && typeof existing === 'object' && !Array.isArray(existing)) {
+        const next = { ...existing } as Record<string, unknown>;
+        delete next.disable;
+        if (Object.keys(next).length > 0) {
+          agent[agentName] = next;
+        } else {
+          delete agent[agentName];
+        }
+      } else {
+        delete agent[agentName];
+      }
     }
     config.agent = agent;
 
     writeConfig(configPath, config);
     return { success: true, configPath };
   } catch (err) {
-    return {
-      success: false,
-      configPath,
-      error: `Failed to disable default agents: ${err}`,
-    };
-  }
+      return {
+        success: false,
+        configPath,
+        error: `Failed to restore default agents: ${err}`,
+      };
+    }
 }
 
 export function enableLspByDefault(): ConfigMergeResult {

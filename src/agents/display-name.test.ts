@@ -168,7 +168,7 @@ describe('displayName', () => {
 
     expect(sdkConfigs.advisor).toBeDefined();
     expect(sdkConfigs.advisor.mode).toBe('subagent');
-    expect(sdkConfigs.advisor.hidden).toBeUndefined();
+    expect(sdkConfigs.advisor.hidden).toBe(true);
 
     expect(sdkConfigs.oracle).toBeDefined();
     expect(sdkConfigs.oracle.mode).toBe('subagent');
@@ -189,7 +189,7 @@ describe('displayName', () => {
 
     expect(sdkConfigs.engineer).toBeDefined();
     expect(sdkConfigs.engineer.mode).toBe('primary');
-    expect(sdkConfigs.engineer.hidden).toBeUndefined();
+    expect(sdkConfigs.engineer.hidden).toBe(true);
 
     expect(sdkConfigs.orchestrator).toBeDefined();
     expect(sdkConfigs.orchestrator.mode).toBe('primary');

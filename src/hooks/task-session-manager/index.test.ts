@@ -73,12 +73,14 @@ describe('task-session-manager hook', () => {
     await hook['experimental.chat.messages.transform']({}, messages as never);
 
     expect(messages.messages).toHaveLength(5);
-    expect(messages.messages[4].parts[0].text).toContain(
-      '### Background Job Board',
-    );
-    expect(messages.messages[4].parts[0].text).toContain(
-      'exp-1 / child-1 / explorer / running',
-    );
+    const boardMessage = messages.messages[4];
+    const boardPart =
+      boardMessage && Array.isArray(boardMessage.parts) && boardMessage.parts.length > 0
+        ? boardMessage.parts[0]
+        : undefined;
+    const boardText = boardPart?.text ?? '';
+    expect(boardText).toContain('### Background Job Board');
+    expect(boardText).toContain('exp-1 / child-1 / explorer / running');
   });
 
   test('stores background task launches in job board prompt context', async () => {
@@ -1662,7 +1664,12 @@ describe('task-session-manager hook', () => {
     });
     const next = createMessages('parent-1', 'reuse');
     await hook['experimental.chat.messages.transform']({}, next);
-    const prompt = next.messages[0].parts[0].text;
+    const nextMessage = next.messages[0];
+    const nextPart =
+      nextMessage && Array.isArray(nextMessage.parts) && nextMessage.parts.length > 0
+        ? nextMessage.parts[0]
+        : undefined;
+    const prompt = (nextPart?.text ?? '').split('\\').join('/');
     expect(prompt).not.toContain('small.ts');
     expect(prompt).toContain('src/large.ts (12 lines)');
     expect(prompt).not.toContain('src/large.ts (18 lines)');

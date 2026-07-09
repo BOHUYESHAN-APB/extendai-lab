@@ -15,10 +15,10 @@ import {
   addPluginToOpenCodeConfig,
   addPluginToOpenCodeTuiConfig,
   detectCurrentConfig,
-  disableDefaultAgents,
   enableLspByDefault,
   parseConfig,
   parseConfigFile,
+  restoreDefaultAgents,
   stripJsonComments,
   writeConfig,
   writeLiteConfig,
@@ -426,6 +426,7 @@ describe('config-io', () => {
     const result = writeLiteConfig({
       hasTmux: true,
       installCustomSkills: false,
+      backgroundSubagents: 'no',
       reset: false,
     });
     expect(result.success).toBe(true);
@@ -447,6 +448,7 @@ describe('config-io', () => {
     const result = writeLiteConfig({
       hasTmux: false,
       installCustomSkills: false,
+      backgroundSubagents: 'no',
       preset: 'opencode-go',
       reset: false,
     });
@@ -464,42 +466,52 @@ describe('config-io', () => {
     );
   });
 
-  test('disableDefaultAgents disables conflicting OpenCode built-in agents', () => {
-    const configPath = join(tmpDir, 'opencode', 'opencode.json');
-    paths.ensureConfigDir();
-    writeFileSync(configPath, JSON.stringify({}));
-
-    const result = disableDefaultAgents();
-    expect(result.success).toBe(true);
-
-    const saved = JSON.parse(readFileSync(configPath, 'utf-8'));
-    expect(saved.agent.explore.disable).toBe(true);
-    expect(saved.agent.general.disable).toBe(true);
-    expect(saved.agent.build).toBeUndefined();
-    expect(saved.agent.plan).toBeUndefined();
-  });
-
-  test('disableDefaultAgents preserves existing build and plan agent config', () => {
+  test('restoreDefaultAgents re-enables conflicting OpenCode built-in agents', () => {
     const configPath = join(tmpDir, 'opencode', 'opencode.json');
     paths.ensureConfigDir();
     writeFileSync(
       configPath,
       JSON.stringify({
         agent: {
+          explore: { disable: true },
+          general: { disable: true },
+        },
+      }),
+    );
+
+    const result = restoreDefaultAgents();
+    expect(result.success).toBe(true);
+
+    const saved = JSON.parse(readFileSync(configPath, 'utf-8'));
+    expect(saved.agent.explore).toBeUndefined();
+    expect(saved.agent.general).toBeUndefined();
+    expect(saved.agent.build).toBeUndefined();
+    expect(saved.agent.plan).toBeUndefined();
+  });
+
+  test('restoreDefaultAgents preserves existing build and plan agent config', () => {
+    const configPath = join(tmpDir, 'opencode', 'opencode.json');
+    paths.ensureConfigDir();
+    writeFileSync(
+      configPath,
+      JSON.stringify({
+        agent: {
+          explore: { disable: true },
+          general: { disable: true },
           build: { description: 'custom build agent' },
           plan: { permission: { edit: 'deny' } },
         },
       }),
     );
 
-    const result = disableDefaultAgents();
+    const result = restoreDefaultAgents();
     expect(result.success).toBe(true);
 
     const saved = JSON.parse(readFileSync(configPath, 'utf-8'));
     expect(saved.agent.build).toEqual({ description: 'custom build agent' });
     expect(saved.agent.plan).toEqual({ permission: { edit: 'deny' } });
-    expect(saved.agent.explore.disable).toBe(true);
-    expect(saved.agent.general.disable).toBe(true);
+    expect(saved.agent.explore).toBeUndefined();
+    expect(saved.agent.general).toBeUndefined();
   });
 
   test('enableLspByDefault sets lsp true when missing', () => {

@@ -22,6 +22,16 @@ import {
   writeFixture,
 } from './test-helpers';
 
+const SUPPORTS_POSIX_FILE_MODES = process.platform !== 'win32';
+
+async function expectModeIfSupported(filePath: string, expectedMode: number) {
+  if (!SUPPORTS_POSIX_FILE_MODES) {
+    return;
+  }
+
+  expect((await stat(filePath)).mode & 0o777).toBe(expectedMode);
+}
+
 describe('apply-patch/operations', () => {
   test('preparePatchChanges and applyPreparedChanges apply an exact match', async () => {
     const root = await createTempDir();
@@ -41,9 +51,7 @@ describe('apply-patch/operations', () => {
     );
 
     expect(await readText(root, 'sample.txt')).toBe('alpha\nBETA\ngamma\n');
-    expect((await stat(path.join(root, 'sample.txt'))).mode & 0o777).toBe(
-      0o750,
-    );
+    await expectModeIfSupported(path.join(root, 'sample.txt'), 0o750);
   });
 
   test('rewritePatchText leaves a healthy patch intact', async () => {
@@ -1121,7 +1129,7 @@ garbage
     );
 
     expect(await readText(root, 'first.txt')).toBe('one\n');
-    expect((await stat(path.join(root, 'first.txt'))).mode & 0o777).toBe(0o755);
+    await expectModeIfSupported(path.join(root, 'first.txt'), 0o755);
     expect(await readText(root, 'blocker')).toBe('not-a-dir\n');
     await expect(readText(root, 'blocker/second.txt')).rejects.toThrow();
   });
@@ -1149,9 +1157,7 @@ garbage
     expect(await readText(root, 'nested/after.txt')).toBe(
       'alpha\nBETA\ngamma\n',
     );
-    expect((await stat(path.join(root, 'nested/after.txt'))).mode & 0o777).toBe(
-      0o755,
-    );
+    await expectModeIfSupported(path.join(root, 'nested/after.txt'), 0o755);
     await expect(readText(root, 'before.txt')).rejects.toThrow();
     expect(changes[0]).toMatchObject({
       type: 'update',
