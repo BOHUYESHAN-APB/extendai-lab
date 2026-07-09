@@ -10,14 +10,19 @@ import {
   getAgentOverride,
   getCustomAgentNames,
   loadAgentPrompt,
+  PRIMARY_AGENT_NAMES,
   type PluginConfig,
   PROTECTED_AGENTS,
   SUBAGENT_NAMES,
 } from '../config';
 import { getAgentMcpList } from '../config/agent-mcps';
 
+import { createAtlasAgent } from './atlas';
+import { createBioOrchestratorAgent } from './bio-orchestrator';
+import { createChemOrchestratorAgent } from './chem-orchestrator';
 import { createCouncilAgent } from './council';
 import { createCouncillorAgent } from './councillor';
+import { createDeepWorkerAgent } from './deep-worker';
 import { createDesignerAgent } from './designer';
 import { createExplorerAgent } from './explorer';
 import { createFixerAgent } from './fixer';
@@ -29,8 +34,10 @@ import {
   createOrchestratorAgent,
   resolvePrompt,
 } from './orchestrator';
+import { createPrometheusAgent } from './prometheus';
 
 export type { AgentDefinition } from './orchestrator';
+export type PrimaryAgentName = (typeof PRIMARY_AGENT_NAMES)[number];
 
 type AgentFactory = (
   model: string,
@@ -298,6 +305,10 @@ export function isSubagent(name: string): name is SubagentName {
   return (SUBAGENT_NAMES as readonly string[]).includes(name);
 }
 
+export function isPrimaryAgent(name: string): name is PrimaryAgentName {
+  return (PRIMARY_AGENT_NAMES as readonly string[]).includes(name);
+}
+
 // Agent Factories
 
 const SUBAGENT_FACTORIES: Record<SubagentName, AgentFactory> = {
@@ -309,6 +320,17 @@ const SUBAGENT_FACTORIES: Record<SubagentName, AgentFactory> = {
   observer: createObserverAgent,
   council: createCouncilAgent,
   councillor: createCouncillorAgent,
+};
+
+const HIDDEN_PRIMARY_FACTORIES: Record<
+  Exclude<PrimaryAgentName, 'orchestrator'>,
+  AgentFactory
+> = {
+  'deep-worker': createDeepWorkerAgent,
+  prometheus: createPrometheusAgent,
+  atlas: createAtlasAgent,
+  'bio-orchestrator': createBioOrchestratorAgent,
+  'chem-orchestrator': createChemOrchestratorAgent,
 };
 
 // Public API
@@ -529,10 +551,39 @@ export function createAgents(
     applyOverrides(orchestrator, orchestratorOverride);
   }
 
+  const hiddenPrimaryAgents = Object.entries(HIDDEN_PRIMARY_FACTORIES).map(
+    ([name, factory]) => {
+      const agentName = name as Exclude<PrimaryAgentName, 'orchestrator'>;
+      const customPrompts = loadAgentPrompt(agentName, {
+        preset: config?.preset,
+        projectDirectory: options?.projectDirectory,
+      });
+      const override = getAgentOverride(config, agentName);
+      const model = (getPrimaryModelFromOverride(override) ??
+        primaryModel ??
+        DEFAULT_MODELS.orchestrator) as string;
+      const agent = factory(
+        model,
+        customPrompts.prompt,
+        customPrompts.appendPrompt,
+      );
+      if (override) {
+        applyOverrides(agent, override);
+      }
+      applyDefaultPermissions(agent, override?.skills, config?.disabled_skills);
+      return agent;
+    },
+  );
+
   // Collect all display names from orchestrator and all subagents
   const displayNameMap = new Map<string, string>();
   if (orchestrator.displayName) {
     displayNameMap.set('orchestrator', orchestrator.displayName);
+  }
+  for (const agent of hiddenPrimaryAgents) {
+    if (agent.displayName) {
+      displayNameMap.set(agent.name, agent.displayName);
+    }
   }
   for (const agent of allSubAgents) {
     if (agent.displayName) {
@@ -541,7 +592,11 @@ export function createAgents(
   }
 
   // 3b. Append custom orchestrator hints from built-in and custom agent overrides.
-  const extraOrchestratorPromptsList = [...builtInSubAgents, ...customSubAgents]
+  const extraOrchestratorPromptsList = [
+    ...hiddenPrimaryAgents,
+    ...builtInSubAgents,
+    ...customSubAgents,
+  ]
     .map((agent) => {
       const override = getAgentOverride(config, agent.name);
       return override?.orchestratorPrompt;
@@ -620,7 +675,7 @@ export function createAgents(
 
   orchestrator.config.prompt = updatedPrompt;
 
-  return [orchestrator, ...allSubAgents];
+  return [orchestrator, ...hiddenPrimaryAgents, ...allSubAgents];
 }
 
 /**
@@ -657,6 +712,9 @@ export function getAgentConfigs(
     } else if (isSubagent(name)) {
       sdkConfig.mode = 'subagent';
     } else if (name === 'orchestrator') {
+      sdkConfig.mode = 'primary';
+      sdkConfig.hidden = true;
+    } else if (isPrimaryAgent(name)) {
       sdkConfig.mode = 'primary';
       sdkConfig.hidden = true;
     } else {

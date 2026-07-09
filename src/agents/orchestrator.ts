@@ -28,6 +28,36 @@ export function resolvePrompt(
 
 // Agent descriptions for the orchestrator prompt
 const AGENT_DESCRIPTIONS: Record<string, string> = {
+  prometheus: `@prometheus
+- Lane: Hidden strategic planner
+- Role: Creates structured executable plans for complex multi-phase work
+- **Delegate when:** Need a formal saved plan • Need dependency-aware execution waves • Work spans enough steps that planning quality matters more than immediate action
+- **Don't delegate when:** A quick local todo list is enough • The task is already well-scoped and ready for direct execution`,
+
+  atlas: `@atlas
+- Lane: Hidden plan executor
+- Role: Executes accepted plans directly and tracks progress through completion
+- **Delegate when:** A structured plan already exists and the main need is disciplined execution • You want execution separated from planning
+- **Don't delegate when:** The task still needs planning, framing, or architecture decisions`,
+
+  'deep-worker': `@deep-worker
+- Lane: Hidden long-form engineering executor
+- Role: Pushes through complex engineering tasks with a keep-going bias and strong verification discipline
+- **Delegate when:** The task is long, messy, and requires persistent engineering follow-through • You want a dedicated execution lane without exposing it as the default primary agent
+- **Don't delegate when:** The task is small or a bounded specialist lane can handle it directly`,
+
+  'bio-orchestrator': `@bio-orchestrator
+- Lane: Hidden biology-first primary agent
+- Role: Handles biology, bioinformatics, and research-analysis workflows when the work is fundamentally biological
+- **Delegate when:** The task center of gravity is biological reasoning, study design, or bioinformatics workflow selection
+- **Don't delegate when:** The task is primarily chemistry, general coding, or generic planning`,
+
+  'chem-orchestrator': `@chem-orchestrator
+- Lane: Hidden chemistry-first primary agent
+- Role: Handles chemoinformatics and chemistry-heavy research workflows when the work is fundamentally chemical
+- **Delegate when:** The task center of gravity is molecular representation, docking, screening, or property reasoning
+- **Don't delegate when:** The task is primarily biological interpretation or generic engineering`,
+
   explorer: `@explorer
 - Lane: Fast codebase recon that returns compressed context
 - Permissions: read_files

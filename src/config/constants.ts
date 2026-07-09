@@ -4,6 +4,15 @@ export const AGENT_ALIASES: Record<string, string> = {
   'frontend-ui-ux-engineer': 'designer',
 };
 
+export const PRIMARY_AGENT_NAMES = [
+  'orchestrator',
+  'deep-worker',
+  'prometheus',
+  'atlas',
+  'bio-orchestrator',
+  'chem-orchestrator',
+] as const;
+
 export const SUBAGENT_NAMES = [
   'explorer',
   'librarian',
@@ -15,7 +24,10 @@ export const SUBAGENT_NAMES = [
   'councillor',
 ] as const;
 
-export const ALL_AGENT_NAMES = ['orchestrator', ...SUBAGENT_NAMES] as const;
+export const ALL_AGENT_NAMES = [
+  ...PRIMARY_AGENT_NAMES,
+  ...SUBAGENT_NAMES,
+] as const;
 
 // Agent name type (for use in DEFAULT_MODELS)
 export type AgentName = (typeof ALL_AGENT_NAMES)[number];
@@ -30,6 +42,11 @@ export const PROTECTED_AGENTS = new Set(['orchestrator', 'councillor']);
  */
 export const DEFAULT_MODELS: Record<AgentName, string | undefined> = {
   orchestrator: undefined,
+  'deep-worker': undefined,
+  prometheus: undefined,
+  atlas: undefined,
+  'bio-orchestrator': undefined,
+  'chem-orchestrator': undefined,
   oracle: undefined,
   librarian: undefined,
   explorer: undefined,

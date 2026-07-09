@@ -4,6 +4,11 @@ import { type AgentName, getAgentOverride, type PluginConfig } from '.';
 
 export const DEFAULT_AGENT_MCPS: Record<AgentName, string[]> = {
   orchestrator: ['*', '!context7'],
+  'deep-worker': ['*', '!context7'],
+  prometheus: ['*', '!context7'],
+  atlas: ['*', '!context7'],
+  'bio-orchestrator': ['*', '!context7'],
+  'chem-orchestrator': ['*', '!context7'],
   designer: [],
   oracle: [],
   librarian: ['websearch', 'context7', 'gh_grep'],

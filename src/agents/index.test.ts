@@ -463,6 +463,11 @@ describe('createAgents', () => {
     const agents = createAgents();
     const names = agents.map((a) => a.name);
     expect(names).toContain('orchestrator');
+    expect(names).toContain('prometheus');
+    expect(names).toContain('atlas');
+    expect(names).toContain('deep-worker');
+    expect(names).toContain('bio-orchestrator');
+    expect(names).toContain('chem-orchestrator');
     expect(names).toContain('explorer');
     expect(names).toContain('designer');
     expect(names).toContain('oracle');
@@ -470,9 +475,9 @@ describe('createAgents', () => {
     expect(names).toContain('fixer');
   });
 
-  test('creates exactly 7 agents by default (observer disabled, council unconfigured)', () => {
+  test('creates hidden primary agents plus visible subagents by default', () => {
     const agents = createAgents();
-    expect(agents.length).toBe(7);
+    expect(agents.length).toBe(12);
   });
 
   test('does not create council when council is not configured', () => {
@@ -954,13 +959,13 @@ describe('disabled_agents', () => {
 
   test('agent count decreases when agents are disabled', () => {
     const agents = createAgents();
-    expect(agents.length).toBe(7); // observer disabled, council unconfigured
+    expect(agents.length).toBe(12); // observer disabled, council unconfigured
 
     const disabledConfig: PluginConfig = {
       disabled_agents: ['observer', 'designer'],
     };
     const disabledAgents = createAgents(disabledConfig);
-    expect(disabledAgents.length).toBe(6);
+    expect(disabledAgents.length).toBe(11);
   });
 
   test('getDisabledAgents respects protection rules', () => {
@@ -1004,7 +1009,7 @@ describe('disabled_agents', () => {
     };
     const agents = createAgents(config);
     const names = agents.map((a) => a.name);
-    expect(agents.length).toBe(8);
+    expect(agents.length).toBe(13);
     expect(names).toContain('observer');
     expect(names).not.toContain('council');
   });

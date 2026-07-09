@@ -209,4 +209,23 @@ describe('displayName', () => {
     expect(sdkConfigs.reviewer).toBeUndefined();
     expect(sdkConfigs.councillor?.hidden).toBe(true);
   });
+
+  test('registers hidden primary workflow agents', () => {
+    const sdkConfigs = getAgentConfigs() as Record<
+      string,
+      { hidden?: boolean; mode?: string }
+    >;
+
+    expect(sdkConfigs.planner?.mode).toBe('primary');
+    expect(sdkConfigs.prometheus?.hidden).toBe(true);
+
+    expect(sdkConfigs.executor?.mode).toBe('primary');
+    expect(sdkConfigs.atlas?.hidden).toBe(true);
+
+    expect(sdkConfigs['bio-analyst']?.mode).toBe('primary');
+    expect(sdkConfigs['bio-orchestrator']?.hidden).toBe(true);
+
+    expect(sdkConfigs['chem-analyst']?.mode).toBe('primary');
+    expect(sdkConfigs['chem-orchestrator']?.hidden).toBe(true);
+  });
 });
