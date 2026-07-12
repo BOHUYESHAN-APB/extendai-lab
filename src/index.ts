@@ -1,12 +1,6 @@
 import type { Plugin, ToolDefinition } from '@opencode-ai/plugin';
-import { createAgents, getAgentConfigs, getDisabledAgents } from './agents';
-import { buildOrchestratorPrompt } from './agents/orchestrator';
-import {
-  type AgentOverrideConfig,
-  deepMerge,
-  loadPluginConfig,
-  type MultiplexerConfig,
-} from './config';
+import { createAgents, getAgentConfigs } from './agents';
+import { type AgentOverrideConfig, loadPluginConfig } from './config';
 import { parseList } from './config/agent-mcps';
 import { AGENT_ALIASES } from './config/constants';
 import {
@@ -17,51 +11,25 @@ import {
 import {
   getActiveRuntimePreset,
   getPreviousRuntimePreset,
-  setActiveRuntimePreset,
 } from './config/runtime-preset';
-import { CouncilManager } from './council';
 import {
   createApplyPatchHook,
-  createAutoUpdateCheckerHook,
-  createChatHeadersHook,
   createDelegateTaskRetryHook,
   createFilterAvailableSkillsHook,
   createJsonErrorRecoveryHook,
-  createPhaseReminderHook,
-  createPostFileToolNudgeHook,
-  createTaskSessionManagerHook,
-  ForegroundFallbackManager,
 } from './hooks';
-import { processImageAttachments } from './hooks/image-hook';
 import type { MessageWithParts } from './hooks/types';
 import { createBuiltinMcps } from './mcp';
-import {
-  getMultiplexer,
-  MultiplexerSessionManager,
-  startAvailabilityCheck,
-} from './multiplexer';
 import {
   ast_grep_replace,
   ast_grep_search,
   createAcpRunTool,
-  createCancelTaskTool,
-  createCouncilTool,
-  createListPlansTool,
-  createLoadPlanTool,
-  createPresetManager,
-  createSavePlanTool,
   createWebfetchTool,
 } from './tools';
-import { recordTuiAgentModel, recordTuiAgentModels } from './tui-state';
-import {
-  BackgroundJobBoard,
-  createDisplayNameMentionRewriter,
-  resolveRuntimeAgentName,
-} from './utils';
+import { recordTuiAgentModels } from './tui-state';
+import { createDisplayNameMentionRewriter } from './utils';
 import { isPluginDisabledByEnv } from './utils/env';
 import { initLogger, log } from './utils/logger';
-import { SubagentDepthTracker } from './utils/subagent-depth';
-import { collapseSystemInPlace } from './utils/system-collapse';
 
 /**
  * Best-effort log to opencode's app logger.
@@ -89,31 +57,22 @@ async function appLog(
 /** Minimum expected registrations for a healthy plugin load. */
 const HEALTH_CHECK = {
   minAgents: 5,
-  // Default tool set when council and ACP agents are not configured:
-  // cancel_task, webfetch, ast_grep_search, ast_grep_replace.
-  minTools: 4,
+  // Default tool set when no ACP agents are configured.
+  minTools: 3,
   minMcps: 1,
 } as const;
 
-/**
- * Probe jsdom at init time so the first webfetch call doesn't fail
- * silently. Logs a warning if jsdom can't be imported or instantiated,
- * but does not throw; the plugin works without webfetch.
- */
-async function probeJSDOM(): Promise<string | null> {
-  try {
-    const { JSDOM } = await import('jsdom');
-    new JSDOM('<!DOCTYPE html><html><body>test</body></html>');
-    return null;
-  } catch (err) {
-    return String(err);
-  }
-}
-
-// Module-level runtime preset tracking. Survives plugin re-inits triggered
-// by client.config.update() → Instance.dispose(). When the plugin function
-// re-runs, it checks this variable and applies the runtime preset instead
-// of the config file's preset. State lives in config/runtime-preset.ts.
+const EXCLUDED_RUNTIME_AGENT_NAMES = new Set([
+  'orchestrator',
+  'deep-worker',
+  'prometheus',
+  'atlas',
+  'bio-orchestrator',
+  'chem-orchestrator',
+  'observer',
+  'council',
+  'councillor',
+]);
 
 const ExtendAiLabPlugin: Plugin = async (ctx) => {
   const sessionId = new Date().toISOString().replace(/[-:]/g, '').slice(0, 15);
@@ -127,37 +86,19 @@ const ExtendAiLabPlugin: Plugin = async (ctx) => {
   // Declare variables that must survive the try/catch for the return
   // closure. These are set inside the try block.
   let config: ReturnType<typeof loadPluginConfig>;
-  let disabledAgents: Set<string>;
   let agentDefs: ReturnType<typeof createAgents>;
+  let runtimeAgentDefs: ReturnType<typeof createAgents>;
   let agents: ReturnType<typeof getAgentConfigs>;
   let mcps: ReturnType<typeof createBuiltinMcps>;
   let modelArrayMap: Record<string, Array<{ id: string; variant?: string }>>;
   let runtimeChains: Record<string, string[]>;
-  let multiplexerConfig: MultiplexerConfig;
-  let multiplexerEnabled: boolean;
-  let depthTracker: SubagentDepthTracker;
-  let multiplexerSessionManager: MultiplexerSessionManager;
-  let autoUpdateChecker: ReturnType<typeof createAutoUpdateCheckerHook>;
-  let phaseReminderHook: ReturnType<typeof createPhaseReminderHook>;
   let filterAvailableSkillsHook: ReturnType<
     typeof createFilterAvailableSkillsHook
   >;
-  let sessionAgentMap: Map<string, string>;
-  let postFileToolNudgeHook: ReturnType<typeof createPostFileToolNudgeHook>;
-  let chatHeadersHook: ReturnType<typeof createChatHeadersHook>;
   let delegateTaskRetryHook: ReturnType<typeof createDelegateTaskRetryHook>;
   let applyPatchHook: ReturnType<typeof createApplyPatchHook>;
   let jsonErrorRecoveryHook: ReturnType<typeof createJsonErrorRecoveryHook>;
-  let foregroundFallback: ForegroundFallbackManager;
-  let taskSessionManagerHook: ReturnType<typeof createTaskSessionManagerHook>;
-  let backgroundJobBoard: BackgroundJobBoard;
-  let presetManager: ReturnType<typeof createPresetManager>;
-  let councilTools: ReturnType<typeof createCouncilTool>;
-  let cancelTaskTools: ReturnType<typeof createCancelTaskTool>;
   let acpRunTools: Record<string, ReturnType<typeof createAcpRunTool>>;
-  let savePlanTool: ReturnType<typeof createSavePlanTool>;
-  let loadPlanTool: ReturnType<typeof createLoadPlanTool>;
-  let listPlansTool: ReturnType<typeof createListPlansTool>;
   let webfetch: ReturnType<typeof createWebfetchTool>;
   let tools: Record<string, ToolDefinition>;
   let rewriteDisplayNameMentions: ReturnType<
@@ -170,28 +111,28 @@ const ExtendAiLabPlugin: Plugin = async (ctx) => {
   try {
     config = loadPluginConfig(ctx.directory);
 
-    // Safety net: if a runtime preset was set via /preset command and
-    // OpenCode ever fully re-runs the plugin function (not just the
-    // config() hook), override config.preset so agents are created with
-    // the correct models. Currently only the config() hook re-runs after
-    // Instance.dispose(), so this is a defensive guard.
-    const runtimePreset = getActiveRuntimePreset();
-    if (runtimePreset && config.presets?.[runtimePreset]) {
-      config.preset = runtimePreset;
-      // Re-merge runtime preset into config.agents (loadPluginConfig
-      // already merged the config-file preset, not the runtime one).
-      // Runtime preset is override so it wins over config-file preset.
-      const presetAgents = config.presets[runtimePreset];
-      config.agents = deepMerge(config.agents, presetAgents);
-    } else if (runtimePreset) {
-      // Preset was deleted from config since last switch - clear stale state
-      setActiveRuntimePreset(null);
-    }
-
-    disabledAgents = getDisabledAgents(config);
     rewriteDisplayNameMentions = createDisplayNameMentionRewriter(config);
     agentDefs = createAgents(config, { projectDirectory: ctx.directory });
-    agents = getAgentConfigs(config, { projectDirectory: ctx.directory });
+    const allAgentConfigs = getAgentConfigs(config, {
+      projectDirectory: ctx.directory,
+    });
+    runtimeAgentDefs = agentDefs.filter(
+      (agent) => !EXCLUDED_RUNTIME_AGENT_NAMES.has(agent.name),
+    );
+    const runtimeAgentNames = new Set(
+      runtimeAgentDefs.map((agent) => agent.name),
+    );
+    const runtimeDisplayNames = new Set(
+      runtimeAgentDefs
+        .map((agent) => agent.displayName?.trim().replace(/^@/, ''))
+        .filter((name): name is string => Boolean(name)),
+    );
+    agents = Object.fromEntries(
+      Object.entries(allAgentConfigs).filter(
+        ([name]) =>
+          runtimeAgentNames.has(name) || runtimeDisplayNames.has(name),
+      ),
+    );
 
     // Build model array map and runtime fallback chains from _modelArray
     // entries (when the user configures model as an array in
@@ -201,96 +142,22 @@ const ExtendAiLabPlugin: Plugin = async (ctx) => {
       Array<{ id: string; variant?: string }>
     >;
     runtimeChains = {} as Record<string, string[]>;
-    for (const agentDef of agentDefs) {
+    for (const agentDef of runtimeAgentDefs) {
       if (agentDef._modelArray?.length) {
         modelArrayMap[agentDef.name] = agentDef._modelArray;
         runtimeChains[agentDef.name] = agentDef._modelArray.map((m) => m.id);
       }
     }
 
-    // Parse multiplexer config with defaults
-    multiplexerConfig = {
-      type: config.multiplexer?.type ?? 'none',
-      layout: config.multiplexer?.layout ?? 'main-vertical',
-      main_pane_size: config.multiplexer?.main_pane_size ?? 60,
-      zellij_pane_mode: config.multiplexer?.zellij_pane_mode ?? 'agent-tab',
-    };
-
-    // Get multiplexer instance for capability checks
-    const multiplexer = getMultiplexer(multiplexerConfig);
-    multiplexerEnabled =
-      multiplexerConfig.type !== 'none' &&
-      multiplexer !== null &&
-      multiplexer.isInsideSession();
-
-    log('[plugin] initialized with multiplexer config', {
-      multiplexerConfig,
-      enabled: multiplexerEnabled,
-      directory: ctx.directory,
-    });
-
-    // Start background availability check if enabled
-    if (multiplexerEnabled) {
-      startAvailabilityCheck(multiplexerConfig);
-    }
-
-    depthTracker = new SubagentDepthTracker();
-
-    // Initialize council tools (only when council is configured)
-    councilTools = config.council
-      ? createCouncilTool(
-          ctx,
-          new CouncilManager(ctx, config, depthTracker, multiplexerEnabled),
-        )
-      : {};
-
     mcps = createBuiltinMcps(config.disabled_mcps, config.websearch);
     acpRunTools =
       Object.keys(config.acpAgents ?? {}).length > 0
         ? { acp_run: createAcpRunTool(config.acpAgents) }
         : {};
-    savePlanTool = createSavePlanTool(ctx.directory);
-    loadPlanTool = createLoadPlanTool(ctx.directory);
-    listPlansTool = createListPlansTool(ctx.directory);
     webfetch = createWebfetchTool(ctx);
-    backgroundJobBoard = new BackgroundJobBoard({
-      maxReusablePerAgent: config.backgroundJobs?.maxSessionsPerAgent ?? 2,
-      readContextMinLines: config.backgroundJobs?.readContextMinLines ?? 10,
-      readContextMaxFiles: config.backgroundJobs?.readContextMaxFiles ?? 8,
-    });
-
-    // Initialize MultiplexerSessionManager to handle OpenCode's built-in
-    // Task tool sessions
-    multiplexerSessionManager = new MultiplexerSessionManager(
-      ctx,
-      multiplexerConfig,
-      backgroundJobBoard,
-    );
-    backgroundJobBoard.addTerminalStateListener((taskID) => {
-      void multiplexerSessionManager.retryDeferredIdleClose(taskID);
-    });
-
-    // Initialize auto-update checker hook
-    autoUpdateChecker = createAutoUpdateCheckerHook(ctx, {
-      autoUpdate: config.autoUpdate ?? true,
-    });
-
-    // Initialize phase reminder hook for workflow compliance
-    phaseReminderHook = createPhaseReminderHook();
 
     // Initialize available skills filter hook
     filterAvailableSkillsHook = createFilterAvailableSkillsHook(ctx, config);
-
-    // Track session → agent mapping for serve-mode system prompt injection
-    sessionAgentMap = new Map<string, string>();
-
-    // Initialize post-file-tool nudge hook
-    postFileToolNudgeHook = createPostFileToolNudgeHook({
-      shouldInject: (sessionID) =>
-        sessionAgentMap.get(sessionID) === 'orchestrator',
-    });
-
-    chatHeadersHook = createChatHeadersHook(ctx);
 
     // Initialize delegate-task retry guidance hook
     delegateTaskRetryHook = createDelegateTaskRetryHook(ctx);
@@ -299,37 +166,8 @@ const ExtendAiLabPlugin: Plugin = async (ctx) => {
     // Initialize JSON parse error recovery hook
     jsonErrorRecoveryHook = createJsonErrorRecoveryHook(ctx);
 
-    // Initialize foreground fallback manager for runtime model switching
-    foregroundFallback = new ForegroundFallbackManager(
-      ctx.client,
-      runtimeChains,
-      config.fallback?.enabled !== false &&
-        Object.keys(runtimeChains).length > 0,
-    );
-
-    taskSessionManagerHook = createTaskSessionManagerHook(ctx, {
-      maxSessionsPerAgent: config.backgroundJobs?.maxSessionsPerAgent ?? 2,
-      readContextMinLines: config.backgroundJobs?.readContextMinLines ?? 10,
-      readContextMaxFiles: config.backgroundJobs?.readContextMaxFiles ?? 8,
-      backgroundJobBoard,
-      shouldManageSession: (sessionID) =>
-        sessionAgentMap.get(sessionID) === 'orchestrator',
-    });
-    presetManager = createPresetManager(ctx, config);
-    cancelTaskTools = createCancelTaskTool({
-      client: ctx.client,
-      backgroundJobBoard,
-      shouldManageSession: (sessionID) =>
-        sessionAgentMap.get(sessionID) === 'orchestrator',
-    });
-
     tools = {
-      ...councilTools,
-      ...cancelTaskTools,
       ...acpRunTools,
-      save_plan: savePlanTool,
-      load_plan: loadPlanTool,
-      list_plans: listPlansTool,
       webfetch,
       ast_grep_search,
       ast_grep_replace,
@@ -387,47 +225,6 @@ const ExtendAiLabPlugin: Plugin = async (ctx) => {
     });
   }
 
-  // ── Probe jsdom (async, non-blocking) ───────────────────────────────
-  // Don't await this; we don't want to block init. The warning will
-  // appear shortly after startup if jsdom is broken.
-  probeJSDOM().then((err) => {
-    if (err) {
-      const msg = `jsdom probe failed; webfetch tool will not work: ${err}`;
-      log(`[plugin] WARN: ${msg}`);
-      appLog(ctx, 'warn', msg).catch(() => {});
-    }
-  });
-
-  function resolveTuiVariantForModel(
-    agentName: string,
-    model: string,
-  ): string | undefined {
-    const configEntry = config.agents?.[agentName];
-    const defaultVariant =
-      typeof configEntry?.variant === 'string'
-        ? configEntry.variant
-        : undefined;
-    const chainMatches = modelArrayMap[agentName]?.filter(
-      (entry) => entry.id === model,
-    );
-    if (chainMatches) {
-      if (chainMatches.length === 1) {
-        return chainMatches[0].variant ?? defaultVariant;
-      }
-      return undefined;
-    }
-
-    if (
-      typeof configEntry?.model === 'string' &&
-      configEntry.model === model &&
-      defaultVariant
-    ) {
-      return defaultVariant;
-    }
-
-    return undefined;
-  }
-
   return {
     name: PLUGIN_PACKAGE_NAME,
 
@@ -443,8 +240,7 @@ const ExtendAiLabPlugin: Plugin = async (ctx) => {
         config.setDefaultAgent === true &&
         !(opencodeConfig as { default_agent?: string }).default_agent
       ) {
-        (opencodeConfig as { default_agent?: string }).default_agent =
-          'orchestrator';
+        (opencodeConfig as { default_agent?: string }).default_agent = 'build';
       }
 
       // Merge Agent configs - per-agent shallow merge to preserve
@@ -637,9 +433,7 @@ const ExtendAiLabPlugin: Plugin = async (ctx) => {
 
       const tuiAgentModels: Record<string, string> = {};
       const tuiAgentVariants: Record<string, string> = {};
-      for (const agentDef of agentDefs) {
-        if (agentDef.name === 'councillor') continue;
-
+      for (const agentDef of runtimeAgentDefs) {
         const entry = configAgent[agentDef.name] as
           | Record<string, unknown>
           | undefined;
@@ -721,110 +515,8 @@ const ExtendAiLabPlugin: Plugin = async (ctx) => {
         // Update agent config with permissions
         agentConfigEntry.permission = agentPermission;
       }
-
-      presetManager.registerCommand(opencodeConfig);
     },
 
-    event: async (input) => {
-      const event = input.event as {
-        type: string;
-        properties?: {
-          info?: {
-            id?: string;
-            parentID?: string;
-            title?: string;
-            agent?: string;
-            providerID?: string;
-            modelID?: string;
-            model?: {
-              providerID?: string;
-              modelID?: string;
-            };
-            sessionID?: string;
-          };
-          sessionID?: string;
-          id?: string;
-          requestID?: string;
-          status?: { type: string };
-        };
-      };
-
-      if (event.type === 'message.updated') {
-        const info = event.properties?.info;
-        const providerID =
-          typeof info?.providerID === 'string'
-            ? info.providerID
-            : typeof info?.model?.providerID === 'string'
-              ? info.model.providerID
-              : undefined;
-        const modelID =
-          typeof info?.modelID === 'string'
-            ? info.modelID
-            : typeof info?.model?.modelID === 'string'
-              ? info.model.modelID
-              : undefined;
-        if (typeof info?.agent === 'string' && providerID && modelID) {
-          const agentName = resolveRuntimeAgentName(config, info.agent);
-          const model = `${providerID}/${modelID}`;
-          const variant = resolveTuiVariantForModel(agentName, model);
-          recordTuiAgentModel({
-            agentName,
-            model,
-            variant: variant ?? null,
-          });
-        }
-      }
-
-      if (event.type === 'session.created') {
-        const childSessionId = event.properties?.info?.id;
-        const parentSessionId = event.properties?.info?.parentID;
-        if (depthTracker && childSessionId && parentSessionId) {
-          depthTracker.registerChild(parentSessionId, childSessionId);
-        }
-      }
-
-      // Handle multiplexer pane spawning for OpenCode's Task tool sessions
-      await multiplexerSessionManager.onSessionCreated(event);
-
-      // Handle session status/idle events for pane cleanup early so child panes
-      // close promptly even if later hooks do additional work on idle.
-      await multiplexerSessionManager.onSessionStatus(event);
-
-      // Handle session.deleted events for pane cleanup
-      await multiplexerSessionManager.onSessionDeleted(event);
-
-      // Runtime model fallback for foreground agents (rate-limit detection)
-      await foregroundFallback.handleEvent(input.event);
-
-      // Handle auto-update checking
-      await autoUpdateChecker.event(input);
-
-      await taskSessionManagerHook.event(
-        input as {
-          event: {
-            type: string;
-            properties?: { info?: { id?: string }; sessionID?: string };
-          };
-        },
-      );
-
-      if (input.event.type === 'session.deleted') {
-        const props = input.event.properties as
-          | { info?: { id?: string }; sessionID?: string }
-          | undefined;
-        const sessionID = props?.info?.id ?? props?.sessionID;
-
-        if (depthTracker && sessionID) {
-          depthTracker.cleanup(sessionID);
-        }
-        if (sessionID) {
-          sessionAgentMap.delete(sessionID);
-        }
-      }
-    },
-
-    // Best-effort rescue only for stale apply_patch input before native
-    // execution
     'tool.execute.before': async (input, output) => {
       await applyPatchHook['tool.execute.before'](
         input as {
@@ -835,106 +527,7 @@ const ExtendAiLabPlugin: Plugin = async (ctx) => {
           args?: { patchText?: unknown; [key: string]: unknown };
         },
       );
-
-      await taskSessionManagerHook['tool.execute.before'](
-        input as {
-          tool: string;
-          sessionID?: string;
-          callID?: string;
-        },
-        output as { args?: unknown },
-      );
-
-      // No-op for divoom
     },
-
-    'command.execute.before': async (input, output) => {
-      await presetManager.handleCommandExecuteBefore(
-        input as {
-          command: string;
-          sessionID: string;
-          arguments: string;
-        },
-        output as { parts: Array<{ type: string; text?: string }> },
-      );
-    },
-
-    'chat.headers': chatHeadersHook['chat.headers'],
-
-    // Track which agent each session uses (needed for serve-mode prompt
-    // injection)
-    'chat.message': async (
-      input: { sessionID: string; agent?: string },
-      output?: { message?: { agent?: string } },
-    ) => {
-      const rawAgent = input.agent ?? output?.message?.agent;
-      const agent = rawAgent
-        ? resolveRuntimeAgentName(config, rawAgent)
-        : undefined;
-
-      if (
-        agent &&
-        output?.message &&
-        typeof output.message.agent === 'string'
-      ) {
-        output.message.agent = agent;
-      }
-
-      if (agent) {
-        sessionAgentMap.set(input.sessionID, agent);
-      }
-    },
-
-    // Inject orchestrator system prompt for serve-mode sessions. In serve
-    // mode, the agent's prompt field may be absent from the agents
-    // registry (built before plugin config hooks run). This hook injects
-    // it at LLM call time. Uses the already-resolved prompt from
-    // agentDefs (which has custom replacement or append prompts applied)
-    // instead of rebuilding the default.
-    'experimental.chat.system.transform': async (
-      input: { sessionID?: string },
-      output: { system: string[] },
-    ): Promise<void> => {
-      const agentName = input.sessionID
-        ? sessionAgentMap.get(input.sessionID)
-        : undefined;
-      if (agentName === 'orchestrator') {
-        const alreadyInjected = output.system.some(
-          (s) =>
-            typeof s === 'string' &&
-            s.includes('<Role>') &&
-            s.includes('orchestrator'),
-        );
-        if (!alreadyInjected) {
-          // Prepend the orchestrator prompt to the system array. Use the
-          // resolved prompt from the orchestrator agent definition (which
-          // includes any custom replacement or append from orchestrator.md
-          // / orchestrator_append.md) Fall back to
-          // buildOrchestratorPrompt only if the resolved prompt is
-          // missing.
-          const orchestratorDef = agentDefs.find(
-            (a) => a.name === 'orchestrator',
-          );
-          const orchestratorPrompt =
-            typeof orchestratorDef?.config?.prompt === 'string'
-              ? orchestratorDef.config.prompt
-              : buildOrchestratorPrompt(disabledAgents);
-          output.system[0] =
-            orchestratorPrompt +
-            (output.system[0] ? `\n\n${output.system[0]}` : '');
-        }
-      }
-
-      // Collapse to single system message for provider compatibility.
-      // Some providers (e.g. Qwen via VLLM/DashScope) reject multiple
-      // system messages. Sub-hooks above may push additional entries; join
-      // them back into one element so OpenCode emits a single system
-      // message.
-      collapseSystemInPlace(output.system);
-    },
-
-    // Inject phase reminder and filter available skills before sending to
-    // API (doesn't show in UI)
     'experimental.chat.messages.transform': async (
       input: Record<string, never>,
       output: { messages: unknown[] },
@@ -952,35 +545,12 @@ const ExtendAiLabPlugin: Plugin = async (ctx) => {
           part.text = rewriteDisplayNameMentions(part.text);
         }
       }
-
-      // Strip image parts from orchestrator messages when @observer is
-      // available. When the orchestrator's model doesn't support image
-      // input, the API call fails before the LLM can respond. We replace
-      // image bytes with a text nudge so the orchestrator delegates to
-      // @observer instead.
-      processImageAttachments({
-        messages: typedOutput.messages,
-        workDir: ctx.directory,
-        disabledAgents,
-        log,
-      });
-
-      await taskSessionManagerHook['experimental.chat.messages.transform'](
-        input,
-        typedOutput,
-      );
-      await phaseReminderHook['experimental.chat.messages.transform'](
-        input,
-        typedOutput,
-      );
       await filterAvailableSkillsHook['experimental.chat.messages.transform'](
         input,
         typedOutput,
       );
     },
 
-    // Post-tool hooks: retry guidance for delegation errors + file-tool
-    // nudge
     'tool.execute.after': async (input, output) => {
       const meta = input as {
         tool?: string;
@@ -1023,32 +593,6 @@ const ExtendAiLabPlugin: Plugin = async (ctx) => {
             output: unknown;
             metadata: unknown;
           },
-        ),
-      );
-
-      await runPostToolHook('post-file-tool-nudge', () =>
-        postFileToolNudgeHook['tool.execute.after'](
-          input as {
-            tool: string;
-            sessionID?: string;
-            callID?: string;
-          },
-          output as {
-            title: string;
-            output: string;
-            metadata: Record<string, unknown>;
-          },
-        ),
-      );
-
-      await runPostToolHook('task-session-manager', () =>
-        taskSessionManagerHook['tool.execute.after'](
-          input as {
-            tool: string;
-            sessionID?: string;
-            callID?: string;
-          },
-          output as { output: unknown },
         ),
       );
     },

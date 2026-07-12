@@ -8,9 +8,17 @@ This document compares:
   `Future/oh-my-opencode-slim-release-v2.1.0`
 - the **archived ExtendAI V1** codebase at `Future/extendai-lab-v1`
 
+`Future/oh-my-openagent` is outside this baseline comparison. It is a secondary
+reference for individual special-workflow mechanics, not a source whose feature
+surface should be merged wholesale.
+
 This is intentionally **not** based on the current repo root, because the root
 may contain local exploratory changes that are not part of the original
 upstream baseline.
+
+The current root has since deliberately integrated selected V1 primary agents
+in commit `d4cdc68`. Their absence from clean OMOS proves V1 provenance; it does
+not make them removal candidates.
 
 ## Clean Upstream Baseline
 
@@ -200,3 +208,7 @@ not evidence that the clean upstream release already had those features. Those
 must be evaluated against the clean snapshot under
 `Future/oh-my-opencode-slim-release-v2.1.0`, not against the current working
 tree.
+
+The same rule applies to agents: `deep-worker`, `prometheus`, `atlas`,
+`bio-orchestrator`, and `chem-orchestrator` are V1-derived capabilities embedded
+in the current mainline, not clean OMOS features.

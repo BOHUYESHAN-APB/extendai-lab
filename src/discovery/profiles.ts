@@ -1,11 +1,20 @@
 import {
-  type DomainOverlay,
-  type DomainPackId,
-  type DomainPackLoadPlanItem,
-  type ProfileActivation,
-  type ResearchProfileId,
-  type ResearchProfileResolution,
-  type ResearchTopicInput,
+  BIOLOGY_KEYWORDS,
+  BIOPHYSICS_KEYWORDS,
+  CHEMISTRY_KEYWORDS,
+  GRAPH_KEYWORDS,
+  LITERATURE_KEYWORDS,
+  OMICS_KEYWORDS,
+  WRITING_OUTPUT_PATTERN,
+} from './keywords';
+import type {
+  DomainOverlay,
+  DomainPackId,
+  DomainPackLoadPlanItem,
+  ProfileActivation,
+  ResearchProfileId,
+  ResearchProfileResolution,
+  ResearchTopicInput,
 } from './types';
 
 interface ProfileRule {
@@ -16,62 +25,32 @@ interface ProfileRule {
 const PROFILE_RULES: ProfileRule[] = [
   {
     profile: 'paper-profile',
-    keywords: [
-      /paper/i,
-      /literature/i,
-      /citation/i,
-      /review/i,
-      /pubmed/i,
-      /doi/i,
-      /pdf/i,
-      /manuscript/i,
-    ],
+    keywords: LITERATURE_KEYWORDS,
   },
   {
     profile: 'bio-profile',
-    keywords: [
-      /gene/i,
-      /protein/i,
-      /pathway/i,
-      /species/i,
-      /target/i,
-      /disease/i,
-      /phenotype/i,
-      /biology/i,
-    ],
+    keywords: BIOLOGY_KEYWORDS,
   },
   {
     profile: 'discovery-profile',
     keywords: [
-      /dock/i,
-      /screen/i,
-      /compound/i,
-      /ligand/i,
-      /admet/i,
-      /drug/i,
-      /pharmacology/i,
-      /primekg/i,
+      ...CHEMISTRY_KEYWORDS,
+      ...GRAPH_KEYWORDS,
+      ...BIOPHYSICS_KEYWORDS,
+      /\bdrug\b/i,
+      /\bpharmacology\b/i,
     ],
   },
   {
     profile: 'omics-profile',
-    keywords: [
-      /omics/i,
-      /transcriptom/i,
-      /proteom/i,
-      /metabolom/i,
-      /genom/i,
-      /rna-?seq/i,
-      /single-cell/i,
-      /scrna/i,
-    ],
+    keywords: OMICS_KEYWORDS,
   },
 ];
 
-const WRITING_OUTPUT_PATTERN =
-  /docx|latex|manuscript|report|brief|presentation|ppt/i;
-
-function scoreProfile(inputText: string, rule: ProfileRule): ProfileActivation | null {
+function scoreProfile(
+  inputText: string,
+  rule: ProfileRule,
+): ProfileActivation | null {
   const reasons: string[] = [];
 
   for (const keyword of rule.keywords) {
@@ -91,7 +70,9 @@ function scoreProfile(inputText: string, rule: ProfileRule): ProfileActivation |
   };
 }
 
-function uniqueOverlays(overlays: DomainOverlay[] | undefined): DomainOverlay[] {
+function uniqueOverlays(
+  overlays: DomainOverlay[] | undefined,
+): DomainOverlay[] {
   return [...new Set(overlays ?? [])];
 }
 
@@ -146,7 +127,9 @@ export function resolveResearchProfiles(
       continue;
     }
 
-    const existing = activations.find((item) => item.profile === activation.profile);
+    const existing = activations.find(
+      (item) => item.profile === activation.profile,
+    );
     if (existing) {
       existing.score += activation.score;
       existing.reasons.push(...activation.reasons);
@@ -169,6 +152,19 @@ export function resolveResearchProfiles(
   const profiles = activations.map((item) => item.profile);
   const packs: DomainPackLoadPlanItem[] = [];
   const narrowingQuery = input.objective.trim();
+  const needsBiophysics = BIOPHYSICS_KEYWORDS.some((pattern) =>
+    pattern.test(objectiveText),
+  );
+  const needsDocking =
+    /\b(?:admet|compound|docking|drug discovery|ligand|small molecule|virtual screening)\b/i.test(
+      objectiveText,
+    );
+  const needsGraph =
+    GRAPH_KEYWORDS.some((pattern) => pattern.test(objectiveText)) ||
+    /\b(?:open targets|pathway enrichment|target network|wgcna)\b/i.test(
+      objectiveText,
+    );
+  const explicitDiscovery = explicitProfiles.has('discovery-profile');
 
   for (const activation of activations) {
     switch (activation.profile) {
@@ -185,6 +181,20 @@ export function resolveResearchProfiles(
       case 'bio-profile':
         pushPack(
           packs,
+          'biology-core-pack',
+          activation.profile,
+          'Core biological interpretation and comparative context are needed.',
+          [
+            'pathways',
+            'comparative-genomics',
+            'plant-biology',
+            'animal-biology',
+          ],
+          narrowingQuery,
+          'adapt',
+        );
+        pushPack(
+          packs,
           'literature-pack',
           activation.profile,
           'Biological topics still require paper-grounded evidence.',
@@ -193,23 +203,38 @@ export function resolveResearchProfiles(
         );
         break;
       case 'discovery-profile':
-        pushPack(
-          packs,
-          'docking-screening-pack',
-          activation.profile,
-          'Docking, screening, or ADMET workflows are implicated.',
-          ['docking', 'screening', 'admet'],
-          narrowingQuery,
-          'adapt',
-        );
-        pushPack(
-          packs,
-          'network-pharmacology-pack',
-          activation.profile,
-          'Candidate routing may require graph or pathway context.',
-          ['knowledge-graph', 'network-pharmacology'],
-          narrowingQuery,
-        );
+        if (needsDocking || explicitDiscovery) {
+          pushPack(
+            packs,
+            'docking-screening-pack',
+            activation.profile,
+            'Docking, screening, or ADMET workflows are implicated.',
+            ['docking', 'screening', 'admet'],
+            narrowingQuery,
+            'adapt',
+          );
+        }
+        if (needsGraph || explicitDiscovery) {
+          pushPack(
+            packs,
+            'network-pharmacology-pack',
+            activation.profile,
+            'Candidate routing may require graph or pathway context.',
+            ['knowledge-graph', 'network-pharmacology'],
+            narrowingQuery,
+          );
+        }
+        if (needsBiophysics) {
+          pushPack(
+            packs,
+            'biophysics-pack',
+            activation.profile,
+            'Structural dynamics or physical mechanism analysis is implicated.',
+            ['structural-biology', 'molecular-dynamics', 'energetics'],
+            narrowingQuery,
+            'adapt',
+          );
+        }
         break;
       case 'omics-profile':
         pushPack(
@@ -225,7 +250,11 @@ export function resolveResearchProfiles(
     }
   }
 
-  if (requestedOutputs.some((output) => WRITING_OUTPUT_PATTERN.test(output))) {
+  if (
+    [...requestedOutputs, ...(input.domainHints ?? [])].some((output) =>
+      WRITING_OUTPUT_PATTERN.test(output),
+    )
+  ) {
     pushPack(
       packs,
       'writing-output-pack',

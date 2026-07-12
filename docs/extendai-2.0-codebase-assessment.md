@@ -1,5 +1,11 @@
 # ExtendAI 2.0 Codebase Assessment
 
+> Historical assessment. The current architecture is defined in
+> [Current Architecture](current-architecture.md). Removal and rewrite options
+> below describe an earlier decision space; they must not be applied to the
+> selected V1 primary agents embedded by commit `d4cdc68` without a new explicit
+> decision.
+
 ## Purpose
 
 This document evaluates the current repository state after importing the

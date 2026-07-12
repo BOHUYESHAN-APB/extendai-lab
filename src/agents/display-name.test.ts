@@ -217,15 +217,22 @@ describe('displayName', () => {
     >;
 
     expect(sdkConfigs.planner?.mode).toBe('primary');
+    expect(sdkConfigs.planner?.hidden).toBe(true);
     expect(sdkConfigs.prometheus?.hidden).toBe(true);
 
     expect(sdkConfigs.executor?.mode).toBe('primary');
+    expect(sdkConfigs.executor?.hidden).toBe(true);
     expect(sdkConfigs.atlas?.hidden).toBe(true);
 
     expect(sdkConfigs['bio-analyst']?.mode).toBe('primary');
+    expect(sdkConfigs['bio-analyst']?.hidden).toBe(true);
     expect(sdkConfigs['bio-orchestrator']?.hidden).toBe(true);
 
     expect(sdkConfigs['chem-analyst']?.mode).toBe('primary');
+    expect(sdkConfigs['chem-analyst']?.hidden).toBe(true);
     expect(sdkConfigs['chem-orchestrator']?.hidden).toBe(true);
+
+    expect(sdkConfigs['deep-worker']?.mode).toBe('primary');
+    expect(sdkConfigs['deep-worker']?.hidden).toBe(true);
   });
 });

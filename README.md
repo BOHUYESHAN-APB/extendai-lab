@@ -2,22 +2,35 @@
 
 ExtendAI Lab is a heavily pruned OpenCode plugin fork for research automation.
 
-This repository was forked from upstream `oh-my-opencode-slim` (OMOS), then cut
-back aggressively. We kept only the pieces that still help ExtendAI and are
-removing the product layers that belonged to OMOS rather than to the long-term
-ExtendAI core.
+This repository uses a pruned `oh-my-opencode-slim` (OMOS) runtime skeleton and
+selectively integrates capabilities from `Future/extendai-lab-v1`. OMOS provides
+the host integration substrate; V1 provides proven ExtendAI agents, workflows,
+and domain assets.
 
 ## What This Repository Is
 
 This repository is the new mainline for ExtendAI Lab.
 
-The current codebase uses an OMOS-derived plugin skeleton, but it is not trying
-to preserve OMOS as a product. The working direction is:
+The `0.1` release uses an OMOS-derived plugin skeleton without adopting OMOS as
+the product identity. The release direction is:
 
 - keep a small OpenCode plugin/runtime surface
-- rely on OpenCode native `plan`, `build`, and `review` where possible
-- keep agent roles mainly as permission boundaries
-- restore ExtendAI domain capability in thin, targeted layers
+- keep OpenCode native `plan`, `build`, `explore`, and `general` as normal
+  defaults
+- do not register plugin primary agents in the default runtime
+- keep only a minimal OMOS specialist surface: `explorer`, `librarian`,
+  `oracle`, `designer`, and `fixer`
+- keep a small MCP surface by default, and restore a few scientific MCPs as
+  opt-in additions
+
+Default runtime surface in `0.1`:
+
+- native OpenCode `build` and `plan` as the only main agents
+- OMOS specialist subagents for exploration, literature, review, design, and
+  fixes
+- built-in MCPs: `websearch`, `context7`, `gh_grep`
+- opt-in scientific MCPs: `semantic_scholar_fastmcp`, `arxiv_mcp`,
+  `paper_search_mcp`
 
 ## What We Kept From Upstream
 
@@ -40,6 +53,9 @@ The cleanup removes or de-emphasizes:
 - large user-facing documentation inherited from upstream OMOS
 - product identity that still reads like OMOS instead of ExtendAI
 
+This cleanup does not require deleting legacy code immediately. `0.1` focuses on
+what the plugin actually registers and exposes by default.
+
 ## ExtendAI's Actual Core
 
 The real product value is domain capability for research and computational
@@ -52,6 +68,11 @@ workflows, especially:
 - molecular docking, virtual screening, and drug-discovery workflows
 - automation that turns papers and databases into executable analysis
 
+The product direction is still biology-first, but `0.1` deliberately stops short
+of shipping a second workflow engine. Strong models should use OpenCode's native
+task and planning behavior first. ExtendAI should add only the scientific tools
+and MCPs that OpenCode itself does not provide.
+
 ## Documentation Ownership
 
 The public documentation in this repository is now ExtendAI-owned.
@@ -63,6 +84,7 @@ tree now describe ExtendAI's own direction, cleanup rules, and domain roadmap.
 Start here:
 
 - [Docs Index](docs/README.md)
+- [Current Architecture](docs/current-architecture.md)
 - [Installation](docs/installation.md)
 - [Configuration](docs/configuration.md)
 - [Skills](docs/skills.md)
@@ -74,18 +96,20 @@ Start here:
 The external identity cleanup is underway and the docs surface has been reset
 toward ExtendAI.
 
-Internal code still contains some legacy OMOS-era names and compatibility
-assumptions. Those remaining pieces are being evaluated case by case so we keep
-the useful substrate and discard the rest.
+The `0.1` release trims the runtime toward native OpenCode primaries plus a
+minimal plugin specialist/MCP layer. Larger OMOS and V1 workflow surfaces remain
+repository material, not default runtime behavior.
 
 ## Lineage
 
-Previous work remains available as V1 references:
+The previous implementation is available at `Future/extendai-lab-v1`. It is the
+authoritative migration source for V1 agents, domain packs, and workflow
+behavior. Clean OMOS references remain under `Future/oh-my-opencode-slim*`.
 
-- `openagent-labforge`
-- `openagent-labforge-bio`
-
-These remain migration sources for domain packs and workflow ideas.
+`Future/oh-my-openagent` is a secondary reference for specific workflow details,
+not a baseline to merge wholesale. Its heavier hook/tool/product surface is
+adopted only when a concrete ExtendAI need survives the architecture admission
+rules in [Current Architecture](docs/current-architecture.md).
 
 ## License
 

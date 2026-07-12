@@ -24,7 +24,8 @@ describe('resolveResearchProfiles', () => {
 
   test('activates omics profile for transcriptomics tasks', () => {
     const result = resolveResearchProfiles({
-      objective: 'Analyze RNA-seq transcriptomics data for disease pathway shifts.',
+      objective:
+        'Analyze RNA-seq transcriptomics data for disease pathway shifts.',
       overlays: ['animal'],
     });
 
@@ -32,6 +33,31 @@ describe('resolveResearchProfiles', () => {
     expect(result.overlays).toEqual(['animal']);
     expect(result.recommendedPacks.map((item) => item.packId)).toContain(
       'omics-pack',
+    );
+    expect(result.recommendedPacks.map((item) => item.packId)).toContain(
+      'biology-core-pack',
+    );
+  });
+
+  test('activates supporting biology and biophysics packs for dynamics tasks', () => {
+    const result = resolveResearchProfiles({
+      objective:
+        'Study protein dynamics and molecular dynamics changes in an animal disease model.',
+    });
+
+    expect(result.profiles).toContain('bio-profile');
+    expect(result.profiles).toContain('discovery-profile');
+    expect(result.recommendedPacks.map((item) => item.packId)).toContain(
+      'biology-core-pack',
+    );
+    expect(result.recommendedPacks.map((item) => item.packId)).toContain(
+      'biophysics-pack',
+    );
+    expect(result.recommendedPacks.map((item) => item.packId)).not.toContain(
+      'docking-screening-pack',
+    );
+    expect(result.recommendedPacks.map((item) => item.packId)).not.toContain(
+      'network-pharmacology-pack',
     );
   });
 });

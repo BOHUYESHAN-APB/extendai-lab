@@ -2,17 +2,28 @@
 
 ## Responsibility
 
-Defines agent personalities (Orchestrator, Explorer, Librarian, etc.) and manages their configuration lifecycle. This directory implements the **Agent Factory Pattern**, where each agent is a specialized sub-agent with distinct capabilities, permissions, and routing rules. The Orchestrator agent (src/agents/index.ts) coordinates task delegation to these specialists.
+Defines OMOS-derived coordination/specialist agents plus the selected V1 primary
+lanes embedded in the current mainline. Primary lanes are active-agent choices;
+specialist subagents are task delegation targets. OpenCode native `build`,
+`plan`, `explore`, and `general` remain host-provided defaults outside this
+directory.
 
 ## Design
 
 ### Agent Types and Factories
 
-Each agent is a **prompt-driven specialist** with a factory function that creates an `AgentDefinition`:
+Each plugin-provided lane is prompt-driven and created through an
+`AgentDefinition` factory. Its classification determines whether it is a hidden
+primary lane, delegated subagent, or dual-mode council lane:
 
 | Agent | Factory | Role | Permissions | Model Default |
 |-------|---------|------|-------------|---------------|
 | **orchestrator** | `createOrchestratorAgent()` | Workflow manager that delegates tasks to specialists | Primary agent with full tool access | Resolved from config or runtime preset |
+| **deep-worker** | `createDeepWorkerAgent()` | Persistent long-form engineering | Hidden V1 primary lane | Inherits primary model unless overridden |
+| **prometheus** | `createPrometheusAgent()` | Structured strategic planning | Hidden V1 primary lane | Inherits primary model unless overridden |
+| **atlas** | `createAtlasAgent()` | Disciplined saved-plan execution | Hidden V1 primary lane | Inherits primary model unless overridden |
+| **bio-orchestrator** | `createBioOrchestratorAgent()` | Biology and bioinformatics workflows | Hidden V1 primary lane | Inherits primary model unless overridden |
+| **chem-orchestrator** | `createChemOrchestratorAgent()` | Chemistry and chemoinformatics workflows | Hidden V1 primary lane | Inherits primary model unless overridden |
 | **explorer** | `createExplorerAgent()` | Fast codebase search and pattern matching | Read-only (glob, grep, ast_grep_search) | DEFAULT_MODELS.explorer |
 | **librarian** | `createLibrarianAgent()` | External documentation and library research | Read-only (context7, gh_grep, websearch) | DEFAULT_MODELS.librarian |
 | **oracle** | `createOracleAgent()` | Strategic technical advisor and code reviewer | Read-only (read, glob, grep, ast_grep_search) | DEFAULT_MODELS.oracle |
@@ -72,8 +83,8 @@ const displayNameMap = new Map<string, string>();
 // ... populate from orchestrator and all subagents ...
 injectDisplayNames(orchestrator, displayNameMap);
 
-// 5. Return agents array [orchestrator, ...allSubAgents]
-return [orchestrator, ...allSubAgents];
+// 5. Return OMOS orchestrator, embedded V1 primaries, and subagents
+return [orchestrator, ...hiddenPrimaryAgents, ...allSubAgents];
 ```
 
 ### Agent Configuration Export
@@ -92,6 +103,10 @@ export function getAgentConfigs(config?: PluginConfig): Record<string, SDKAgentC
       sdkConfig.mode = 'subagent';
     } else if (name === 'orchestrator') {
       sdkConfig.mode = 'primary';
+      sdkConfig.hidden = true;
+    } else if (isPrimaryAgent(name)) {
+      sdkConfig.mode = 'primary';
+      sdkConfig.hidden = true;
     }
   };
   
@@ -147,11 +162,12 @@ return {
 
 ### Key Integration Points
 
-1. **Agent selection**: OpenCode selects the orchestrator as the primary agent
-2. **Task delegation**: Orchestrator uses `task()` with `subagent_type` to delegate to specialists
-3. **Session tracking**: `sessionAgentMap` tracks which agent owns each session for TUI prompts
-4. **Model resolution**: ForegroundFallbackManager handles runtime model switching for rate limits
-5. **Permission system**: MCP permissions are injected based on agent's `mcps` list
+1. **Agent selection**: OpenCode native agents remain defaults; plugin primary lanes are hidden optional selections
+2. **Primary lane rule**: `deep-worker`, `prometheus`, `atlas`, `bio-orchestrator`, and `chem-orchestrator` are not task subagents
+3. **Task delegation**: Orchestrator uses `task()` with `subagent_type` only for specialist subagents
+4. **Session tracking**: `sessionAgentMap` tracks which agent owns each session for TUI prompts
+5. **Model resolution**: ForegroundFallbackManager handles runtime model switching for rate limits
+6. **Permission system**: MCP permissions are injected based on agent's `mcps` list
 
 ### Routing Rules (src/agents/orchestrator.ts)
 
@@ -171,6 +187,8 @@ These rules are filtered based on disabled agents and injected into the orchestr
 
 - `index.ts` - Main agent factory and configuration system
 - `orchestrator.ts` - Orchestrator agent definition and prompt builder
+- `deep-worker.ts`, `prometheus.ts`, `atlas.ts` - V1 workflow primary lanes
+- `bio-orchestrator.ts`, `chem-orchestrator.ts` - V1 domain primary lanes
 - `explorer.ts` - Fast codebase search specialist
 - `librarian.ts` - Documentation and library research specialist
 - `oracle.ts` - Architecture and code review specialist

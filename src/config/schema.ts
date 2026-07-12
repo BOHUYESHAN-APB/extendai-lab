@@ -149,7 +149,14 @@ export const WebsearchConfigSchema = z.object({
 export type WebsearchConfig = z.infer<typeof WebsearchConfigSchema>;
 
 // MCP names
-export const McpNameSchema = z.enum(['websearch', 'context7', 'gh_grep']);
+export const McpNameSchema = z.enum([
+  'websearch',
+  'context7',
+  'gh_grep',
+  'arxiv_mcp',
+  'paper_search_mcp',
+  'semantic_scholar_fastmcp',
+]);
 export type McpName = z.infer<typeof McpNameSchema>;
 
 export const InterviewConfigSchema = z.object({

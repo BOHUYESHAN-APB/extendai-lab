@@ -10,14 +10,15 @@ The preferred direction is:
 - OpenCode-native rules and instructions first
 - a smaller plugin/runtime surface
 - fewer permanent workflow toggles
-- domain packs and research profiles added selectively
+- opt-in scientific MCPs added selectively
 
 ## What Is Stable Enough To Rely On
 
 - repository `AGENTS.md` for project-wide rules
 - OpenCode's own config and plugin loading model
 - a reduced bundled skill surface
-- domain and discovery contracts recorded in `docs/extendai-*.md`
+- a minimal OMOS specialist-agent surface
+- a small MCP default plus opt-in scientific MCPs
 
 ## What Is Not A Long-Term Public Contract
 
@@ -26,7 +27,8 @@ Do not treat OMOS-era breadth as the target configuration model.
 Examples of unstable or cleanup-phase surfaces include:
 
 - broad workflow command layers
-- large specialist product personas
+- unselected upstream product personas that are not part of the current
+  architecture contract
 - legacy config naming residue still present in parts of the implementation
 - inherited preset and companion behavior that no longer describes the intended
   ExtendAI surface
@@ -38,10 +40,14 @@ When making changes, prioritize these axes:
 - agent permission boundaries
 - essential MCP and tool registration
 - minimal bundled skills
-- discovery-loop artifacts and state
-- future profile-based hidden domain-pack activation
+- essential MCP registration
+- a small agent registration surface
 
 ## Practical Rule
 
 If a configuration knob exists only because OMOS exposed it, and it does not
 improve the ExtendAI domain core, it should be treated as removable.
+
+This rule still does not apply automatically to V1-derived scientific MCPs or
+other genuinely differentiated capability layers. Determine source and current
+ownership before proposing removal.

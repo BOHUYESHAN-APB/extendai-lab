@@ -4,13 +4,20 @@ export const AGENT_ALIASES: Record<string, string> = {
   'frontend-ui-ux-engineer': 'designer',
 };
 
-export const PRIMARY_AGENT_NAMES = [
-  'orchestrator',
+export const EMBEDDED_V1_PRIMARY_AGENT_NAMES = [
   'deep-worker',
   'prometheus',
   'atlas',
   'bio-orchestrator',
   'chem-orchestrator',
+] as const;
+
+export type EmbeddedV1PrimaryAgentName =
+  (typeof EMBEDDED_V1_PRIMARY_AGENT_NAMES)[number];
+
+export const PRIMARY_AGENT_NAMES = [
+  'orchestrator',
+  ...EMBEDDED_V1_PRIMARY_AGENT_NAMES,
 ] as const;
 
 export const SUBAGENT_NAMES = [

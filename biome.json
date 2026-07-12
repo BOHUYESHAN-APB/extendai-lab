@@ -1,7 +1,7 @@
 {
   "assist": { "actions": { "source": { "organizeImports": "on" } } },
   "files": {
-    "includes": ["**", "!extendai-lab.schema.json"]
+    "includes": ["**", "!extendai-lab.schema.json", "!Future"]
   },
   "vcs": {
     "enabled": true,

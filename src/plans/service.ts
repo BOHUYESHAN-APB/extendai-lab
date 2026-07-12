@@ -1,8 +1,8 @@
 import {
   existsSync,
   mkdirSync,
-  readFileSync,
   readdirSync,
+  readFileSync,
   renameSync,
   statSync,
   writeFileSync,
@@ -80,8 +80,7 @@ export function savePlan(input: SavePlanInput): SavePlanResult {
     return {
       ok: false,
       code: 'write-failed',
-      message:
-        error instanceof Error ? error.message : 'Failed to write plan',
+      message: error instanceof Error ? error.message : 'Failed to write plan',
       path: planPath,
     };
   }
@@ -219,7 +218,9 @@ export function getPlanProgress(content: string): PlanProgress {
       .filter((match): match is RegExpMatchArray => Boolean(match));
   }
 
-  const completed = tasks.filter((match) => /^[xX]$/.test(match[1] ?? '')).length;
+  const completed = tasks.filter((match) =>
+    /^[xX]$/.test(match[1] ?? ''),
+  ).length;
   const total = tasks.length;
   const remaining = Math.max(total - completed, 0);
   const nextUnchecked = tasks.find((match) => match[1] === ' ');
@@ -246,7 +247,10 @@ export function extractPlanDescription(content: string): string | undefined {
     }
 
     if (/^#{2,3}\s+/.test(trimmed)) {
-      return trimmed.replace(/^#+\s+/, '').trim().slice(0, 120);
+      return trimmed
+        .replace(/^#+\s+/, '')
+        .trim()
+        .slice(0, 120);
     }
 
     if (
@@ -267,6 +271,14 @@ export function extractPlanDescription(content: string): string | undefined {
   }
 
   return undefined;
+}
+
+export function extractPlanObjective(
+  content: string,
+  fallbackName: string,
+): string {
+  const title = content.match(/^#\s+(.+)$/m)?.[1]?.trim();
+  return title || extractPlanDescription(content) || fallbackName;
 }
 
 function planNameFromPath(filePath: string): string {

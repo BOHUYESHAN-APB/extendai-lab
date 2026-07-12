@@ -8,6 +8,10 @@ research and biology discovery engine.
 It is intentionally small. The goal is to give later migration work a stable
 shape without committing to a large runtime before the domain core is restored.
 
+The engine is biology-first. Chemistry, physics, computation, literature, and
+writing are supporting capabilities selected to solve a biological production
+goal.
+
 ## Scope
 
 This contract defines four things:
@@ -39,6 +43,10 @@ Stages:
 - `pause`
 - `stop`
 - `impossible`
+
+The loop is expected to operate autonomously across multiple iterations when
+evidence and execution remain within configured safety, cost, and confidence
+limits.
 
 ## Minimum Artifact Set
 
@@ -110,6 +118,10 @@ Initial profile set:
 - `discovery-profile`
 - `omics-profile`
 
+Plant, animal, and cross-species concerns are overlays on these shared profiles,
+not separate products. Chemistry and biophysics are supporting routes within the
+same biological discovery engine.
+
 ### Intent of Each Profile
 
 - `paper-profile`
@@ -150,11 +162,17 @@ active research profiles.
 
 Initial pack set:
 
+- `biology-core-pack`
 - `literature-pack`
 - `network-pharmacology-pack`
 - `omics-pack`
 - `docking-screening-pack`
+- `biophysics-pack`
 - `writing-output-pack`
+
+Additional supporting packs may include biophysics or structural simulation,
+but they must remain connected to a biological objective and load only on
+demand.
 
 ### Loader Requirements
 
@@ -176,6 +194,19 @@ For each load action, the system should record:
 - `categories`
 - `visibility = hidden`
 - `reuse_mode`
+- selected entry IDs
+- load timestamp
+
+When `run_query` resolves a durable run, the current implementation writes the
+actual load to all of these artifacts:
+
+- `state.json` as typed execution state
+- `state.yaml` under `loaded_packs`
+- `domain-pack-plan.md` beside the original recommendation
+
+Repeated loads merge entry IDs and categories by pack while retaining a
+per-load history of entry IDs, query, categories, and timestamp. The typed
+`state.json` loop fields remain authoritative when `state.yaml` is regenerated.
 
 Initial reuse modes:
 
@@ -233,6 +264,22 @@ The gate must pause in at least these cases:
 - reasons
 - required follow-up actions
 - confidence adjustment
+
+### Current Runtime Boundary
+
+`review_scientific_run` is the current durable adapter for this gate. It accepts
+a run ID plus structured gate inputs and persists the decision. It does not make
+scientific judgments with a separate model, trigger costly tools, or clear a
+pause on its own. A later review must explicitly return `continue` and list the
+exact follow-up items from the prior paused review that it resolved.
+
+On a pause, continuation prompts direct the active primary lane to
+`review-notes.md` and prohibit starting another execution wave until the listed
+follow-ups are resolved and reviewed again.
+
+The run writes a small transaction journal before updating state and review
+artifacts. A later run read completes an interrupted transaction so readers do
+not remain on a partially updated artifact set.
 
 ## Small vs Strong Models
 

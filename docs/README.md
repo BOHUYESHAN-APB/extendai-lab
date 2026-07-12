@@ -12,11 +12,12 @@ domain roadmap.
 - current repository identity
 - local development and installation from this fork
 - configuration stance during cleanup
-- active bundled skills versus future hidden domain packs
+- active bundled skills plus the reduced `0.1` runtime surface
 - architecture, cleanup, and migration decisions
 
 ## Reading Order
 
+- [Current Architecture](current-architecture.md)
 - [Installation](installation.md)
 - [Configuration](configuration.md)
 - [Skills](skills.md)
@@ -35,3 +36,5 @@ domain roadmap.
 - Describe what ExtendAI kept, what it cut, and why.
 - Treat legacy OMOS-era config names and product surfaces as implementation
   residue unless they are deliberately retained.
+- Treat V1-derived capability as migration material, not as an automatic part of
+  the `0.1` default runtime.

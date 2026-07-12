@@ -8,6 +8,26 @@ This document provides guidelines for AI agents operating in this repository.
 `oh-my-opencode-slim` skeleton. The repository is being reshaped into a reduced
 ExtendAI core with domain-focused research automation as the long-term target.
 
+The current root is not a clean OMOS snapshot. It also deliberately embeds
+selected primary agents from `Future/extendai-lab-v1`: `deep-worker`,
+`prometheus`, `atlas`, `bio-orchestrator`, and `chem-orchestrator`. OpenCode
+native `build`, `plan`, `explore`, and `general` remain the normal defaults;
+the V1 agents remain hidden optional primary lanes. Domain packs complement
+these lanes and must not be treated as replacements for them.
+
+Before proposing removal or replacement, identify whether a capability comes
+from clean OMOS, ExtendAI V1, or a later current-mainline commit. The
+authoritative architecture contract is `docs/current-architecture.md`.
+
+`Future/oh-my-openagent` is a secondary side-upstream reference for detailed
+special-workflow implementations such as continuation, loop, evidence, and
+quality-gate mechanics. It is intentionally not a product template: it is much
+heavier, currently undergoing a large multi-harness refactor, and includes many
+always-on or broad product surfaces that ExtendAI should not inherit by default.
+Do not port OMO features wholesale. Require a concrete ExtendAI need, a proven
+gap in OpenCode/OMOS/V1, a narrow optional boundary, tests, and acceptable
+runtime/community cost before adapting any OMO design.
+
 ## Commands
 
 | Command | Description |

@@ -172,7 +172,11 @@ function verifyFreshInstall(tarballPath: string) {
 
     const smokeScript = [
       "import pkg from 'extendai-lab';",
+      "import { existsSync, readFileSync } from 'node:fs';",
+      "import { dirname, join, resolve } from 'node:path';",
+      "import { fileURLToPath } from 'node:url';",
       "if (typeof pkg !== 'function') throw new Error('default export is not a function');",
+      "const packageRoot = resolve(dirname(fileURLToPath(import.meta.resolve('extendai-lab'))), '..');",
       "console.log('package loads');",
       'process.exit(0);',
     ].join('\n');

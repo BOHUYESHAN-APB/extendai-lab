@@ -3,6 +3,7 @@ import * as fs from 'node:fs';
 import * as os from 'node:os';
 import * as path from 'node:path';
 import {
+  extractPlanObjective,
   findPlanFile,
   getPlanProgress,
   listPlans,
@@ -21,6 +22,15 @@ afterEach(() => {
 });
 
 describe('plans/service', () => {
+  test('extracts the plan title as the execution objective', () => {
+    expect(
+      extractPlanObjective(
+        '# Analyze disease pathways\n\n## TODOs\n- [ ] 1. Run analysis\n',
+        'fallback-name',
+      ),
+    ).toBe('Analyze disease pathways');
+  });
+
   test('saves and loads a plan', () => {
     const saved = savePlan({
       workspaceRoot: tempDir,

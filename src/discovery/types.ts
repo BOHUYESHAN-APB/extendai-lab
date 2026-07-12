@@ -32,23 +32,33 @@ export const RESEARCH_PROFILE_IDS = [
 
 export type ResearchProfileId = (typeof RESEARCH_PROFILE_IDS)[number];
 
-export const DOMAIN_OVERLAYS = [
-  'animal',
-  'plant',
-  'cross-species',
-] as const;
+export const DOMAIN_OVERLAYS = ['animal', 'plant', 'cross-species'] as const;
 
 export type DomainOverlay = (typeof DOMAIN_OVERLAYS)[number];
 
 export const DOMAIN_PACK_IDS = [
+  'biology-core-pack',
   'literature-pack',
   'network-pharmacology-pack',
   'omics-pack',
   'docking-screening-pack',
+  'biophysics-pack',
   'writing-output-pack',
 ] as const;
 
 export type DomainPackId = (typeof DOMAIN_PACK_IDS)[number];
+
+export interface DomainPackLoadEvent {
+  entryIds: string[];
+  query?: string;
+  categories: string[];
+  loadedAt: string;
+}
+
+export interface DiscoveryLoadedPackState extends DomainPackLoadEvent {
+  packId: DomainPackId;
+  loads?: DomainPackLoadEvent[];
+}
 
 export const DISCOVERY_ARTIFACT_NAMES = [
   'topic-brief.md',
@@ -131,7 +141,7 @@ export interface DiscoveryStateFile {
   goalStatus: DiscoveryGoalStatus;
   profiles: ResearchProfileId[];
   overlays: DomainOverlay[];
-  loadedPacks: DomainPackId[];
+  loadedPacks: DiscoveryLoadedPackState[];
   pendingExperiments: string[];
   openConflicts: string[];
   lastReviewDecision: 'continue' | 'pause' | null;

@@ -9,16 +9,22 @@ describe('createBuiltinMcps', () => {
     expect(names).toContain('websearch');
     expect(names).toContain('context7');
     expect(names).toContain('gh_grep');
+    expect(names).toContain('arxiv_mcp');
+    expect(names).toContain('paper_search_mcp');
+    expect(names).toContain('semantic_scholar_fastmcp');
   });
 
   test('returns all MCPs with empty disabled list', () => {
     const mcps = createBuiltinMcps([]);
     const names = Object.keys(mcps);
 
-    expect(names.length).toBe(3);
+    expect(names.length).toBe(6);
     expect(names).toContain('websearch');
     expect(names).toContain('context7');
     expect(names).toContain('gh_grep');
+    expect(names).toContain('arxiv_mcp');
+    expect(names).toContain('paper_search_mcp');
+    expect(names).toContain('semantic_scholar_fastmcp');
   });
 
   test('excludes single disabled MCP', () => {
@@ -28,10 +34,17 @@ describe('createBuiltinMcps', () => {
     expect(names).not.toContain('websearch');
     expect(names).toContain('context7');
     expect(names).toContain('gh_grep');
+    expect(names).toContain('arxiv_mcp');
   });
 
   test('excludes multiple disabled MCPs', () => {
-    const mcps = createBuiltinMcps(['websearch', 'gh_grep']);
+    const mcps = createBuiltinMcps([
+      'websearch',
+      'gh_grep',
+      'arxiv_mcp',
+      'paper_search_mcp',
+      'semantic_scholar_fastmcp',
+    ]);
     const names = Object.keys(mcps);
 
     expect(names).not.toContain('websearch');
@@ -41,7 +54,14 @@ describe('createBuiltinMcps', () => {
   });
 
   test('excludes all MCPs when all disabled', () => {
-    const mcps = createBuiltinMcps(['websearch', 'context7', 'gh_grep']);
+    const mcps = createBuiltinMcps([
+      'websearch',
+      'context7',
+      'gh_grep',
+      'arxiv_mcp',
+      'paper_search_mcp',
+      'semantic_scholar_fastmcp',
+    ]);
     const names = Object.keys(mcps);
 
     expect(names.length).toBe(0);
@@ -52,7 +72,7 @@ describe('createBuiltinMcps', () => {
     const names = Object.keys(mcps);
 
     // All valid MCPs should still be present
-    expect(names.length).toBe(3);
+    expect(names.length).toBe(6);
     expect(names).toContain('websearch');
     expect(names).toContain('context7');
     expect(names).toContain('gh_grep');
@@ -92,5 +112,21 @@ describe('createBuiltinMcps', () => {
 
     expect(gh_grep).toBeDefined();
     expect('url' in gh_grep).toBe(true);
+  });
+
+  test('scientific literature MCPs are present but default-disabled', () => {
+    const mcps = createBuiltinMcps();
+
+    expect(mcps.arxiv_mcp).toBeDefined();
+    expect(mcps.paper_search_mcp).toBeDefined();
+    expect(mcps.semantic_scholar_fastmcp).toBeDefined();
+    expect(mcps.arxiv_mcp && 'enabled' in mcps.arxiv_mcp).toBe(true);
+    expect(mcps.paper_search_mcp && 'enabled' in mcps.paper_search_mcp).toBe(
+      true,
+    );
+    expect(
+      mcps.semantic_scholar_fastmcp &&
+        'enabled' in mcps.semantic_scholar_fastmcp,
+    ).toBe(true);
   });
 });

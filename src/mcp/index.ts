@@ -1,6 +1,11 @@
 import type { McpName, WebsearchConfig } from '../config';
 import { context7 } from './context7';
 import { gh_grep } from './grep-app';
+import {
+  arxiv_mcp,
+  paper_search_mcp,
+  semantic_scholar_fastmcp,
+} from './scientific';
 import type { McpConfig } from './types';
 import { createWebsearchConfig, websearch } from './websearch';
 
@@ -10,6 +15,9 @@ const allBuiltinMcps: Record<McpName, McpConfig> = {
   websearch,
   context7,
   gh_grep,
+  arxiv_mcp,
+  paper_search_mcp,
+  semantic_scholar_fastmcp,
 };
 
 /**

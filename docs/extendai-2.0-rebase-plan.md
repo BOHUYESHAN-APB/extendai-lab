@@ -1,5 +1,10 @@
 # ExtendAI 2.0 Rebase Plan
 
+> Historical planning document. The current architecture is defined in
+> [Current Architecture](current-architecture.md). This document predates commit
+> `d4cdc68`, which deliberately embedded selected V1 primary agents. Its earlier
+> preference for replacing permanent agent lanes is not a current removal plan.
+
 ## Purpose
 
 This document records how to rebase ExtendAI Lab onto a clean

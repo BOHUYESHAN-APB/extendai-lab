@@ -1,6 +1,6 @@
 {
   "name": "extendai-lab",
-  "version": "2.1.0",
+  "version": "0.1.0",
   "description": "Heavily pruned OpenCode plugin fork for ExtendAI Lab, derived from upstream oh-my-opencode-slim",
   "main": "dist/index.js",
   "types": "dist/index.d.ts",
@@ -56,7 +56,7 @@
     "contributors:check": "all-contributors check",
     "contributors:generate": "all-contributors generate",
     "generate-schema": "bun run scripts/generate-schema.ts",
-    "verify:release": "bun run scripts/verify-release-artifact.ts",
+    "verify:release": "bun run build && bun run scripts/verify-release-artifact.ts",
     "verify:host-smoke": "bun run scripts/verify-opencode-host-smoke.ts",
     "typecheck": "tsc --noEmit",
     "test": "bun test",

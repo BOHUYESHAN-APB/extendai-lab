@@ -6,9 +6,10 @@ Turn the imported OMOS codebase into a reduced ExtendAI core.
 
 The target is not a full OMOS fork. The target is:
 
-- OpenCode-native `plan` / `build` / `review` first
+- OpenCode-native `plan` / `build` as normal default entry points
 - a small plugin/runtime surface
-- agent roles kept mainly for permission boundaries
+- selected V1 primary lanes retained as hidden optional primary entry points
+- OMOS-derived subagents retained where delegation adds value
 - ExtendAI-specific features added back selectively
 
 ## Actual Product Core
@@ -35,6 +36,8 @@ Current cleanup slice:
 
 - keep the plugin skeleton and existing agent permission structure
 - remove plugin-owned workflow entrypoints that duplicate OpenCode-native usage
+- preserve deliberately embedded V1 primary lanes while their workflows are
+  adapted to the current runtime
 - reduce bundled skills to a small support set
 - update docs and package metadata to describe the reduced-core direction
 
@@ -81,6 +84,9 @@ These are useful only insofar as they improve the domain core:
 These should be added on top of the cleaned core instead of restoring the old
 OMOS workflow layer wholesale.
 
+The saved plan is the canonical plan source. Execution runs reference it rather
+than creating a separate run-local plan that can drift out of sync.
+
 ## Phase 3
 
 Later candidates:
@@ -95,3 +101,6 @@ Later candidates:
 - do not duplicate upstream MCP permission mapping
 - do not duplicate upstream fallback and patch-recovery hooks
 - prefer extending existing runtime surfaces over adding parallel ones
+- do not treat native defaults as replacements for embedded V1 primary lanes
+- do not remove a retained agent without an explicit compatibility and migration
+  decision

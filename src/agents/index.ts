@@ -6,12 +6,13 @@ import {
   ALL_AGENT_NAMES,
   DEFAULT_DISABLED_AGENTS,
   DEFAULT_MODELS,
+  type EmbeddedV1PrimaryAgentName,
   getAcpAgentNames,
   getAgentOverride,
   getCustomAgentNames,
   loadAgentPrompt,
-  PRIMARY_AGENT_NAMES,
   type PluginConfig,
+  PRIMARY_AGENT_NAMES,
   PROTECTED_AGENTS,
   SUBAGENT_NAMES,
 } from '../config';
@@ -47,6 +48,14 @@ type AgentFactory = (
 
 const COUNCIL_TOOL_ALLOWED_AGENTS = new Set(['council']);
 const CANCEL_TASK_ALLOWED_AGENTS = new Set(['orchestrator']);
+const SCIENTIFIC_RUN_ALLOWED_AGENTS = new Set([
+  'orchestrator',
+  'deep-worker',
+  'prometheus',
+  'atlas',
+  'bio-orchestrator',
+  'chem-orchestrator',
+]);
 const SAFE_AGENT_ALIAS_RE = /^[a-z][a-z0-9_-]*$/i;
 
 function normalizeDisplayName(displayName: string): string {
@@ -283,12 +292,19 @@ function applyDefaultPermissions(
   const cancelTaskPerm = CANCEL_TASK_ALLOWED_AGENTS.has(agent.name)
     ? (existing.cancel_task ?? 'allow')
     : 'deny';
+  const scientificRunToolPerm = SCIENTIFIC_RUN_ALLOWED_AGENTS.has(agent.name)
+    ? (existing.load_domain_pack ?? 'allow')
+    : 'deny';
 
   agent.config.permission = {
     ...existing,
     question: questionPerm,
     council_session: councilSessionPerm,
     cancel_task: cancelTaskPerm,
+    load_domain_pack: scientificRunToolPerm,
+    review_scientific_run: SCIENTIFIC_RUN_ALLOWED_AGENTS.has(agent.name)
+      ? (existing.review_scientific_run ?? 'allow')
+      : 'deny',
     // Apply skill permissions as nested object under 'skill' key
     skill: {
       ...(typeof existing.skill === 'object' ? existing.skill : {}),
@@ -323,7 +339,7 @@ const SUBAGENT_FACTORIES: Record<SubagentName, AgentFactory> = {
 };
 
 const HIDDEN_PRIMARY_FACTORIES: Record<
-  Exclude<PrimaryAgentName, 'orchestrator'>,
+  EmbeddedV1PrimaryAgentName,
   AgentFactory
 > = {
   'deep-worker': createDeepWorkerAgent,
@@ -337,10 +353,12 @@ const HIDDEN_PRIMARY_FACTORIES: Record<
 
 /**
  * Create all agent definitions with optional configuration overrides.
- * Instantiates the orchestrator and all subagents, applying user config and defaults.
+ * Instantiates the OMOS orchestrator, embedded V1 primary lanes, and subagents,
+ * applying user config and defaults.
  *
  * @param config - Optional plugin configuration with agent overrides
- * @returns Array of agent definitions (orchestrator first, then subagents)
+ * @returns Agent definitions with the orchestrator first, followed by embedded
+ * V1 primary lanes and subagents.
  */
 export function createAgents(
   config?: PluginConfig,
@@ -553,7 +571,7 @@ export function createAgents(
 
   const hiddenPrimaryAgents = Object.entries(HIDDEN_PRIMARY_FACTORIES).map(
     ([name, factory]) => {
-      const agentName = name as Exclude<PrimaryAgentName, 'orchestrator'>;
+      const agentName = name as EmbeddedV1PrimaryAgentName;
       const customPrompts = loadAgentPrompt(agentName, {
         preset: config?.preset,
         projectDirectory: options?.projectDirectory,
@@ -575,7 +593,7 @@ export function createAgents(
     },
   );
 
-  // Collect all display names from orchestrator and all subagents
+  // Collect display names from the orchestrator, V1 primaries, and subagents.
   const displayNameMap = new Map<string, string>();
   if (orchestrator.displayName) {
     displayNameMap.set('orchestrator', orchestrator.displayName);
@@ -704,7 +722,6 @@ export function getAgentConfigs(
       // Council is callable both as a primary agent (user-facing)
       // and as a subagent (orchestrator can delegate to it)
       sdkConfig.mode = 'all';
-      sdkConfig.hidden = true;
     } else if (name === 'councillor') {
       // Internal agent - subagent mode, hidden from @ autocomplete
       sdkConfig.mode = 'subagent';

@@ -29,34 +29,39 @@ export function resolvePrompt(
 // Agent descriptions for the orchestrator prompt
 const AGENT_DESCRIPTIONS: Record<string, string> = {
   prometheus: `@prometheus
-- Lane: Hidden strategic planner
+- Lane: Embedded V1 hidden planning primary
 - Role: Creates structured executable plans for complex multi-phase work
-- **Delegate when:** Need a formal saved plan • Need dependency-aware execution waves • Work spans enough steps that planning quality matters more than immediate action
-- **Don't delegate when:** A quick local todo list is enough • The task is already well-scoped and ready for direct execution`,
+- **Select this primary lane when:** The user wants the V1 planner workflow • Need a formal saved plan • Need dependency-aware execution waves
+- **Use native plan instead when:** The normal OpenCode planning path is sufficient
+- **Invocation rule:** This is a primary lane, not a task subagent. Do not delegate to it through the task tool.`,
 
   atlas: `@atlas
-- Lane: Hidden plan executor
+- Lane: Embedded V1 hidden execution primary
 - Role: Executes accepted plans directly and tracks progress through completion
-- **Delegate when:** A structured plan already exists and the main need is disciplined execution • You want execution separated from planning
-- **Don't delegate when:** The task still needs planning, framing, or architecture decisions`,
+- **Select this primary lane when:** The user wants the V1 executor workflow • A structured plan already exists and disciplined execution is the main need
+- **Use native build instead when:** The normal OpenCode execution path is sufficient
+- **Invocation rule:** This is a primary lane, not a task subagent. Do not delegate to it through the task tool.`,
 
   'deep-worker': `@deep-worker
-- Lane: Hidden long-form engineering executor
+- Lane: Embedded V1 hidden long-form engineering primary
 - Role: Pushes through complex engineering tasks with a keep-going bias and strong verification discipline
-- **Delegate when:** The task is long, messy, and requires persistent engineering follow-through • You want a dedicated execution lane without exposing it as the default primary agent
-- **Don't delegate when:** The task is small or a bounded specialist lane can handle it directly`,
+- **Select this primary lane when:** The task is long, messy, and requires persistent engineering follow-through
+- **Use native build instead when:** The work is bounded or the normal execution path is sufficient
+- **Invocation rule:** This is a primary lane, not a task subagent. Do not delegate to it through the task tool.`,
 
   'bio-orchestrator': `@bio-orchestrator
-- Lane: Hidden biology-first primary agent
+- Lane: Embedded V1 hidden biology primary
 - Role: Handles biology, bioinformatics, and research-analysis workflows when the work is fundamentally biological
-- **Delegate when:** The task center of gravity is biological reasoning, study design, or bioinformatics workflow selection
-- **Don't delegate when:** The task is primarily chemistry, general coding, or generic planning`,
+- **Select this primary lane when:** The task center of gravity is biological reasoning, study design, or bioinformatics workflow selection
+- **Shared capability:** Uses the same durable artifacts and domain packs available to native plan/build workflows
+- **Invocation rule:** This is a primary lane, not a task subagent. Do not delegate to it through the task tool.`,
 
   'chem-orchestrator': `@chem-orchestrator
-- Lane: Hidden chemistry-first primary agent
+- Lane: Embedded V1 hidden chemistry primary
 - Role: Handles chemoinformatics and chemistry-heavy research workflows when the work is fundamentally chemical
-- **Delegate when:** The task center of gravity is molecular representation, docking, screening, or property reasoning
-- **Don't delegate when:** The task is primarily biological interpretation or generic engineering`,
+- **Select this primary lane when:** The task center of gravity is molecular representation, docking, screening, or property reasoning
+- **Shared capability:** Uses the same durable artifacts and domain packs available to native plan/build workflows
+- **Invocation rule:** This is a primary lane, not a task subagent. Do not delegate to it through the task tool.`,
 
   explorer: `@explorer
 - Lane: Fast codebase recon that returns compressed context
@@ -184,6 +189,10 @@ You have perfect understanding of agent's context management, understand well th
 </Role>
 
 <Agents>
+
+Entries marked as primary lanes are alternative active agents. Do not invoke
+them through the task tool. Only subagent and specialist lanes are delegation
+targets.
 
 ${enabledAgents}
 

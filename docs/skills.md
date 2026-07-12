@@ -11,24 +11,21 @@ surface as the default user experience.
 | Skill | Description | Assigned to by default |
 |---|---|---|
 | `simplify` | Behavior-preserving code simplification | `oracle` |
-| `codemap` | Repository codemap generation | `orchestrator` |
-| `clonedeps` | Local dependency source cloning | `orchestrator` |
+| `codemap` | Repository codemap generation | not auto-assigned in `0.1` |
+| `clonedeps` | Local dependency source cloning | not auto-assigned in `0.1` |
 
-## Hidden Domain Packs
+## 0.1 Scope
 
-The long-term ExtendAI capability model is not a large visible skill catalog.
+The `0.1` release does not expose the hidden domain-pack runtime as part of the
+default plugin surface.
 
-The important domain capability should load through hidden, query-driven packs,
-such as:
+The practical default is smaller:
 
-- literature and citation support
-- network pharmacology and graph workflows
-- omics workflows
-- docking and screening workflows
-- writing and output workflows
-
-Those packs should load by topic, profile, and session need rather than sitting
-in the default visible skill list.
+- visible bundled skills stay minimal
+- OpenCode native main agents remain in charge
+- OMOS specialist subagents may use the visible bundled skills
+- scientific capability is restored first through opt-in MCPs rather than a new
+  workflow layer
 
 ## Rule Of Thumb
 

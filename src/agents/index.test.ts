@@ -5,6 +5,7 @@ import {
   CouncilConfigSchema,
   DEFAULT_DISABLED_AGENTS,
   DEFAULT_MODELS,
+  EMBEDDED_V1_PRIMARY_AGENT_NAMES,
   PluginConfigSchema,
   SUBAGENT_NAMES,
 } from '../config';
@@ -238,6 +239,18 @@ describe('orchestrator agent', () => {
     ]);
     expect(orchestrator?.config.model).toBe('google/gemini-3-pro');
   });
+
+  test('describes embedded V1 primaries as selectable lanes, not subagents', () => {
+    const agents = createAgents();
+    const orchestrator = agents.find((agent) => agent.name === 'orchestrator');
+    const prompt = orchestrator?.config.prompt ?? '';
+    const plannerSection = prompt.match(/@planner([\s\S]*?)@executor/)?.[1];
+
+    expect(prompt).toContain('Embedded V1 hidden planning primary');
+    expect(prompt).toContain('primary lane, not a task subagent');
+    expect(plannerSection).toContain('Select this primary lane when');
+    expect(plannerSection).not.toContain('Delegate when');
+  });
 });
 
 describe('per-model variant in array config', () => {
@@ -296,6 +309,14 @@ describe('skill permissions', () => {
     // CUSTOM_SKILLS loop must also add a named codemap entry for orchestrator
     expect(skillPerm?.codemap).toBe('allow');
     expect(skillPerm?.clonedeps).toBe('allow');
+    expect(
+      (orchestrator?.config.permission as Record<string, unknown>)
+        ?.load_domain_pack,
+    ).toBe('allow');
+    expect(
+      (orchestrator?.config.permission as Record<string, unknown>)
+        ?.review_scientific_run,
+    ).toBe('allow');
   });
 
   test('fixer does not get codemap skill allowed by default', () => {
@@ -306,6 +327,13 @@ describe('skill permissions', () => {
       ?.skill as Record<string, string>;
     expect(skillPerm?.codemap).not.toBe('allow');
     expect(skillPerm?.clonedeps).not.toBe('allow');
+    expect(
+      (fixer?.config.permission as Record<string, unknown>)?.load_domain_pack,
+    ).toBe('deny');
+    expect(
+      (fixer?.config.permission as Record<string, unknown>)
+        ?.review_scientific_run,
+    ).toBe('deny');
   });
 
   test('oracle gets requesting-code-review skill allowed by default', () => {
@@ -433,6 +461,17 @@ describe('isSubagent type guard', () => {
 });
 
 describe('agent classification', () => {
+  test('tracks embedded V1 primary lanes separately from the OMOS orchestrator', () => {
+    expect(EMBEDDED_V1_PRIMARY_AGENT_NAMES).toEqual([
+      'deep-worker',
+      'prometheus',
+      'atlas',
+      'bio-orchestrator',
+      'chem-orchestrator',
+    ]);
+    expect(EMBEDDED_V1_PRIMARY_AGENT_NAMES).not.toContain('orchestrator');
+  });
+
   test('SUBAGENT_NAMES excludes orchestrator', () => {
     expect(SUBAGENT_NAMES).not.toContain('orchestrator');
     expect(SUBAGENT_NAMES).toContain('explorer');

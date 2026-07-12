@@ -1,0 +1,536 @@
+{
+  "version": 1,
+  "generatedAt": "2026-07-10T00:00:00.000Z",
+  "packs": [
+    {
+      "packId": "biology-core-pack",
+      "description": "Core biological interpretation workflows for plant, animal, comparative, and pathway-centered analysis.",
+      "entries": [
+        {
+          "id": "comparative-genomics-synteny",
+          "packId": "biology-core-pack",
+          "title": "Comparative genomics and synteny analysis",
+          "description": "Use for plant or animal cross-species genome comparison, conserved blocks, and evolutionary context.",
+          "categories": [
+            "comparative-genomics",
+            "plant-biology",
+            "animal-biology"
+          ],
+          "keywords": [
+            "synteny",
+            "ortholog",
+            "arabidopsis",
+            "rice",
+            "livestock",
+            "comparative genome"
+          ],
+          "files": [
+            {
+              "path": "biology-core-pack/comparative-genomics-synteny/SKILL.md",
+              "role": "Primary workflow instructions",
+              "reuseMode": "adapt"
+            }
+          ]
+        },
+        {
+          "id": "ortholog-annotation-transfer",
+          "packId": "biology-core-pack",
+          "title": "Ortholog inference and annotation transfer",
+          "description": "Use to map genes, protein families, and annotations between plant or animal species before downstream interpretation.",
+          "categories": ["comparative-genomics", "annotation", "cross-species"],
+          "keywords": [
+            "ortholog",
+            "annotation transfer",
+            "gene family",
+            "species mapping",
+            "homology"
+          ],
+          "files": [
+            {
+              "path": "biology-core-pack/ortholog-annotation-transfer/SKILL.md",
+              "role": "Primary workflow instructions",
+              "reuseMode": "adapt"
+            }
+          ]
+        },
+        {
+          "id": "adaptive-evolution-positive-selection",
+          "packId": "biology-core-pack",
+          "title": "Adaptive evolution and positive selection",
+          "description": "Use to test plant or animal gene families for lineage, gene, or site-level adaptive evolution with codon models.",
+          "categories": [
+            "comparative-genomics",
+            "evolution",
+            "plant-biology",
+            "animal-biology"
+          ],
+          "keywords": [
+            "positive selection",
+            "dn ds",
+            "paml",
+            "hyphy",
+            "adaptive evolution",
+            "branch site",
+            "recombination"
+          ],
+          "files": [
+            {
+              "path": "biology-core-pack/adaptive-evolution-positive-selection/SKILL.md",
+              "role": "Primary workflow instructions",
+              "reuseMode": "adapt"
+            }
+          ]
+        },
+        {
+          "id": "coalescent-species-tree-concordance",
+          "packId": "biology-core-pack",
+          "title": "Coalescent species trees and concordance",
+          "description": "Use when multi-locus plant or animal phylogenies show gene-tree discordance, incomplete lineage sorting, or possible introgression.",
+          "categories": [
+            "phylogenetics",
+            "comparative-genomics",
+            "cross-species"
+          ],
+          "keywords": [
+            "astral",
+            "species tree",
+            "gene tree discordance",
+            "incomplete lineage sorting",
+            "concordance factor",
+            "introgression"
+          ],
+          "files": [
+            {
+              "path": "biology-core-pack/coalescent-species-tree-concordance/SKILL.md",
+              "role": "Primary workflow instructions",
+              "reuseMode": "adapt"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "packId": "literature-pack",
+      "description": "Evidence-grounded biology literature retrieval, extraction, and contradiction management.",
+      "entries": [
+        {
+          "id": "biology-literature-evidence",
+          "packId": "literature-pack",
+          "title": "Biology literature evidence synthesis",
+          "description": "Use when a biological objective needs paper selection, evidence extraction, contradiction tracking, and provenance before analysis.",
+          "categories": ["literature", "evidence-synthesis", "citation"],
+          "keywords": [
+            "pubmed",
+            "paper triage",
+            "citation",
+            "contradiction",
+            "biological evidence"
+          ],
+          "files": [
+            {
+              "path": "literature-pack/biology-literature-evidence/SKILL.md",
+              "role": "Primary workflow instructions",
+              "reuseMode": "direct"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "packId": "omics-pack",
+      "description": "Multi-omics integration and factor-based interpretation workflows for biological hypotheses.",
+      "entries": [
+        {
+          "id": "multi-omics-integration",
+          "packId": "omics-pack",
+          "title": "Multi-omics integration workflow",
+          "description": "Use for transcriptomics, proteomics, metabolomics, or multi-layer integration around a biological phenotype or mechanism.",
+          "categories": [
+            "multi-omics",
+            "transcriptomics",
+            "proteomics",
+            "metabolomics"
+          ],
+          "keywords": [
+            "multi-omics",
+            "integration",
+            "disease pathway",
+            "plant stress",
+            "animal model"
+          ],
+          "files": [
+            {
+              "path": "omics-pack/multi-omics-integration/SKILL.md",
+              "role": "Primary workflow instructions",
+              "reuseMode": "adapt"
+            }
+          ]
+        },
+        {
+          "id": "mofa-factor-analysis",
+          "packId": "omics-pack",
+          "title": "MOFA factor analysis",
+          "description": "Use when latent factors across omics layers need interpretation, prioritization, and biological validation.",
+          "categories": ["multi-omics", "latent-factors", "integration"],
+          "keywords": [
+            "mofa",
+            "factor analysis",
+            "latent factor",
+            "omics integration"
+          ],
+          "files": [
+            {
+              "path": "omics-pack/mofa-factor-analysis/SKILL.md",
+              "role": "Primary workflow instructions",
+              "reuseMode": "adapt"
+            }
+          ]
+        },
+        {
+          "id": "bulk-rnaseq-differential-expression",
+          "packId": "omics-pack",
+          "title": "Bulk RNA-seq differential expression",
+          "description": "Use for a defensible raw-read or count-matrix workflow from experimental design through differential expression and enrichment.",
+          "categories": [
+            "transcriptomics",
+            "rna-seq",
+            "differential-expression"
+          ],
+          "keywords": [
+            "bulk rnaseq",
+            "fastq",
+            "nf-core rnaseq",
+            "star",
+            "salmon",
+            "deseq2",
+            "gene counts"
+          ],
+          "files": [
+            {
+              "path": "omics-pack/bulk-rnaseq-differential-expression/SKILL.md",
+              "role": "Primary workflow instructions",
+              "reuseMode": "adapt"
+            }
+          ]
+        },
+        {
+          "id": "proteomics-differential-abundance",
+          "packId": "omics-pack",
+          "title": "Proteomics differential abundance",
+          "description": "Use to identify condition-associated protein abundance changes with missingness-aware preprocessing and moderated statistics.",
+          "categories": [
+            "proteomics",
+            "differential-abundance",
+            "mass-spectrometry"
+          ],
+          "keywords": [
+            "proteomics",
+            "differential abundance",
+            "limma",
+            "deqms",
+            "proda",
+            "msstats",
+            "protein intensity"
+          ],
+          "files": [
+            {
+              "path": "omics-pack/proteomics-differential-abundance/SKILL.md",
+              "role": "Primary workflow instructions",
+              "reuseMode": "adapt"
+            }
+          ]
+        },
+        {
+          "id": "untargeted-metabolomics-analysis",
+          "packId": "omics-pack",
+          "title": "Untargeted metabolomics analysis",
+          "description": "Use for LC-MS feature detection, pooled-QC assessment, differential analysis, metabolite annotation, and pathway interpretation.",
+          "categories": [
+            "metabolomics",
+            "mass-spectrometry",
+            "pathway-analysis"
+          ],
+          "keywords": [
+            "untargeted metabolomics",
+            "lc ms",
+            "xcms",
+            "msdial",
+            "pooled qc",
+            "metabolite annotation",
+            "msi level"
+          ],
+          "files": [
+            {
+              "path": "omics-pack/untargeted-metabolomics-analysis/SKILL.md",
+              "role": "Primary workflow instructions",
+              "reuseMode": "adapt"
+            }
+          ]
+        },
+        {
+          "id": "mixomics-diablo-signatures",
+          "packId": "omics-pack",
+          "title": "mixOmics DIABLO signatures",
+          "description": "Use for supervised cross-omics signatures with sPLS, DIABLO, or MINT and explicit leakage and stability controls.",
+          "categories": [
+            "multi-omics",
+            "supervised-integration",
+            "biomarker-signatures"
+          ],
+          "keywords": [
+            "mixomics",
+            "diablo",
+            "spls",
+            "mint",
+            "multi omics signature",
+            "keepx",
+            "feature selection"
+          ],
+          "files": [
+            {
+              "path": "omics-pack/mixomics-diablo-signatures/SKILL.md",
+              "role": "Primary workflow instructions",
+              "reuseMode": "adapt"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "packId": "network-pharmacology-pack",
+      "description": "Network pharmacology and mechanism discovery workflows grounded in interaction networks and pathways.",
+      "entries": [
+        {
+          "id": "string-network-pathway",
+          "packId": "network-pharmacology-pack",
+          "title": "STRING network and pathway interpretation",
+          "description": "Use to connect targets, pathways, and phenotypes with a lightweight network pharmacology workflow before deeper graph analysis.",
+          "categories": [
+            "network-pharmacology",
+            "interaction-networks",
+            "pathway-analysis"
+          ],
+          "keywords": [
+            "string",
+            "ppi",
+            "network pharmacology",
+            "pathway enrichment",
+            "target network"
+          ],
+          "files": [
+            {
+              "path": "network-pharmacology-pack/string-network-pathway/SKILL.md",
+              "role": "Primary workflow instructions",
+              "reuseMode": "adapt"
+            }
+          ]
+        },
+        {
+          "id": "pathway-enrichment-ora-gsea",
+          "packId": "network-pharmacology-pack",
+          "title": "Pathway enrichment with ORA and GSEA",
+          "description": "Use to convert gene, protein, or screen results into defensible pathway hypotheses with correct universes and multiple-testing control.",
+          "categories": [
+            "pathway-analysis",
+            "enrichment",
+            "network-pharmacology"
+          ],
+          "keywords": [
+            "ora",
+            "gsea",
+            "gene set enrichment",
+            "go enrichment",
+            "kegg",
+            "reactome",
+            "background universe"
+          ],
+          "files": [
+            {
+              "path": "network-pharmacology-pack/pathway-enrichment-ora-gsea/SKILL.md",
+              "role": "Primary workflow instructions",
+              "reuseMode": "adapt"
+            }
+          ]
+        },
+        {
+          "id": "open-targets-evidence-ranking",
+          "packId": "network-pharmacology-pack",
+          "title": "Open Targets evidence ranking",
+          "description": "Use to prioritize disease-target hypotheses from genetics, omics, tractability, safety, and known-drug evidence.",
+          "categories": [
+            "target-prioritization",
+            "drug-discovery",
+            "genetic-evidence"
+          ],
+          "keywords": [
+            "open targets",
+            "target disease association",
+            "l2g",
+            "credible set",
+            "tractability",
+            "safety",
+            "known drugs"
+          ],
+          "files": [
+            {
+              "path": "network-pharmacology-pack/open-targets-evidence-ranking/SKILL.md",
+              "role": "Primary workflow instructions",
+              "reuseMode": "adapt"
+            }
+          ]
+        },
+        {
+          "id": "wgcna-coexpression-target-network",
+          "packId": "network-pharmacology-pack",
+          "title": "WGCNA co-expression target networks",
+          "description": "Use to identify phenotype-associated co-expression modules and rank hub genes as target hypotheses.",
+          "categories": [
+            "coexpression-networks",
+            "target-prioritization",
+            "transcriptomics"
+          ],
+          "keywords": [
+            "wgcna",
+            "coexpression",
+            "module trait",
+            "hub gene",
+            "cytoscape",
+            "gene network"
+          ],
+          "files": [
+            {
+              "path": "network-pharmacology-pack/wgcna-coexpression-target-network/SKILL.md",
+              "role": "Primary workflow instructions",
+              "reuseMode": "adapt"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "packId": "docking-screening-pack",
+      "description": "Chemistry support for biological discovery through docking, screening, and ADMET triage.",
+      "entries": [
+        {
+          "id": "autodock-vina-screening",
+          "packId": "docking-screening-pack",
+          "title": "AutoDock Vina screening",
+          "description": "Use to rank candidate compounds against a biological target before expensive follow-up steps.",
+          "categories": ["docking", "virtual-screening", "drug-discovery"],
+          "keywords": [
+            "vina",
+            "docking",
+            "ligand",
+            "target protein",
+            "compound ranking"
+          ],
+          "files": [
+            {
+              "path": "docking-screening-pack/autodock-vina-screening/SKILL.md",
+              "role": "Primary workflow instructions",
+              "reuseMode": "adapt"
+            }
+          ]
+        },
+        {
+          "id": "admet-triage",
+          "packId": "docking-screening-pack",
+          "title": "ADMET triage",
+          "description": "Use to prune compound candidates after docking or screening based on absorption, distribution, metabolism, excretion, and toxicity risk.",
+          "categories": ["admet", "drug-discovery", "compound-filtering"],
+          "keywords": ["admet", "toxicity", "drug likeness", "compound filter"],
+          "files": [
+            {
+              "path": "docking-screening-pack/admet-triage/SKILL.md",
+              "role": "Primary workflow instructions",
+              "reuseMode": "adapt"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "packId": "biophysics-pack",
+      "description": "Physics support for biological mechanism work through structure, dynamics, and energetics.",
+      "entries": [
+        {
+          "id": "molecular-dynamics-review",
+          "packId": "biophysics-pack",
+          "title": "Molecular dynamics review",
+          "description": "Use when a biological mechanism requires structural dynamics, conformational stability, or trajectory interpretation.",
+          "categories": [
+            "biophysics",
+            "molecular-dynamics",
+            "structural-simulation"
+          ],
+          "keywords": [
+            "molecular dynamics",
+            "trajectory",
+            "openmm",
+            "protein dynamics",
+            "free energy"
+          ],
+          "files": [
+            {
+              "path": "biophysics-pack/molecular-dynamics-review/SKILL.md",
+              "role": "Primary workflow instructions",
+              "reuseMode": "adapt"
+            }
+          ]
+        },
+        {
+          "id": "structural-biology-triage",
+          "packId": "biophysics-pack",
+          "title": "Structural biology triage",
+          "description": "Use to assess structure availability, modeling quality, binding region confidence, and whether simulation or docking is warranted.",
+          "categories": [
+            "structural-biology",
+            "protein-structure",
+            "target-assessment"
+          ],
+          "keywords": [
+            "alphafold",
+            "pdb",
+            "structure triage",
+            "binding pocket",
+            "protein model"
+          ],
+          "files": [
+            {
+              "path": "biophysics-pack/structural-biology-triage/SKILL.md",
+              "role": "Primary workflow instructions",
+              "reuseMode": "adapt"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "packId": "writing-output-pack",
+      "description": "Biology reporting and output packaging for briefs, reports, and manuscript-facing summaries.",
+      "entries": [
+        {
+          "id": "biology-reporting",
+          "packId": "writing-output-pack",
+          "title": "Biology reporting workflow",
+          "description": "Use to turn a biological run into a brief, report, or manuscript-ready summary with explicit evidence and limitations.",
+          "categories": ["reporting", "writing", "manuscript"],
+          "keywords": [
+            "docx",
+            "report",
+            "manuscript",
+            "biology summary",
+            "results writeup"
+          ],
+          "files": [
+            {
+              "path": "writing-output-pack/biology-reporting/SKILL.md",
+              "role": "Primary workflow instructions",
+              "reuseMode": "direct"
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}

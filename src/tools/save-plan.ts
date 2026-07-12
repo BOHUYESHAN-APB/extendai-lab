@@ -19,9 +19,7 @@ The path is fixed inside the current workspace. Do not ask the user where to sav
         .describe(
           'Descriptive plan name. It will be normalized to a safe markdown filename.',
         ),
-      content: z
-        .string()
-        .describe('Full markdown plan content to save.'),
+      content: z.string().describe('Full markdown plan content to save.'),
       overwrite: z
         .boolean()
         .optional()
@@ -49,7 +47,8 @@ The path is fixed inside the current workspace. Do not ask the user where to sav
         `Plan saved to: ${result.relativePath}`,
         `Bytes written: ${result.bytes}`,
         `Overwritten: ${result.overwritten ? 'yes' : 'no'}`,
-        'Later you can inspect saved plans with list_plans or reload one with load_plan.',
+        `Next command: /ol-start-work ${result.name}`,
+        'Later you can inspect saved plans with list_plans, reload one with load_plan, and load hidden scientific capability with load_domain_pack during execution.',
       ].join('\n');
     },
   });

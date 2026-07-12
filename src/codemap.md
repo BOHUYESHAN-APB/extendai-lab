@@ -52,8 +52,9 @@ OpenCode Core → Plugin Initialization (index.ts)
 6. **Multiplexer Setup**: Multiplexer session manager initialized for task tool sessions
 7. **Hook Initialization**: Auto-update checker, phase reminders, skill filters, etc.
 8. **Runtime Model Resolution**: Resolves model arrays to single models for startup
-9. **TUI State Sync**: `recordTuiAgentModels()` captures resolved models/variants for TUI display
-10. **Health Check**: Validates minimum agent/tool/MCP registrations
+9. **Scientific Run Setup**: Hidden domain packs use session state and durable provenance; review-gate decisions update native-run artifacts and continuation guidance
+10. **TUI State Sync**: `recordTuiAgentModels()` captures resolved models/variants for TUI display
+11. **Health Check**: Validates minimum agent/tool/MCP registrations
 
 ### TUI Rendering Flow (tui.ts)
 
@@ -92,16 +93,23 @@ Key event flows:
    - `message.updated` → record agent/model usage in TUI state
 
 3. **Tool Execution**:
-   - `tool.execute.before` → apply patch and task session hooks
-   - `tool.execute.after` → post-tool hooks (retry guidance, JSON error recovery, file-tool nudges)
+    - `tool.execute.before` → apply patch and task session hooks
+    - `tool.execute.after` → post-tool hooks (retry guidance, JSON error recovery, file-tool nudges)
 
 4. **Chat Integration**:
    - `chat.message` → track session → agent mapping
    - `experimental.chat.system.transform` → inject orchestrator prompt for serve mode
    - `experimental.chat.messages.transform` → phase reminders, skill filtering, image attachment processing
 
-5. **Command Execution**:
-   - `command.execute.before` → preset command handling
+5. **Scientific Pack State**:
+    - `session.deleted` → clear hidden domain-pack session state
+
+6. **Command Execution**:
+    - `command.execute.before` → preset command handling
+
+7. **Scientific Run Persistence**:
+    - `load_domain_pack` with `run_query` → merge selected entries into typed run state and regenerate pack artifacts
+    - `review_scientific_run` → persist a continue or pause review decision and update the build handoff
 
 ## Integration
 
@@ -116,6 +124,7 @@ Key event flows:
 ### Dependencies
 
 - **Config System** (`src/config/`): Configuration loading, validation, and runtime presets
+- **Domain Packs** (`src/domain-packs/`): Hidden scientific capability catalog, session-scoped loader state, and durable run-load provenance
 - **Agents** (`src/agents/`): Agent personalities and permission sets
 - **Tools** (`src/tools/`): Tool implementations (council, webfetch, AST operations)
 - **Hooks** (`src/hooks/`): Lifecycle hooks for auto-update, phase reminders, etc.
