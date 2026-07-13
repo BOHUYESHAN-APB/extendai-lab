@@ -25,12 +25,13 @@ the product identity. The release direction is:
 
 Default runtime surface in `0.1`:
 
-- native OpenCode `build` and `plan` as the only main agents
+- the plugin contributes no main agents; OpenCode native `build`, `plan`,
+  `explore`, and `general` remain the visible main-agent surface
 - OMOS specialist subagents for exploration, literature, review, design, and
   fixes
 - built-in MCPs: `websearch`, `context7`, `gh_grep`
-- opt-in scientific MCPs: `semantic_scholar_fastmcp`, `arxiv_mcp`,
-  `paper_search_mcp`
+- opt-in scientific MCPs available in config: `semantic_scholar_fastmcp`,
+  `arxiv_mcp`, `paper_search_mcp`
 
 ## What We Kept From Upstream
 

@@ -1,6 +1,6 @@
 {
   "name": "extendai-lab",
-  "version": "0.1.0",
+  "version": "0.1.1",
   "description": "Heavily pruned OpenCode plugin fork for ExtendAI Lab, derived from upstream oh-my-opencode-slim",
   "main": "dist/index.js",
   "types": "dist/index.d.ts",

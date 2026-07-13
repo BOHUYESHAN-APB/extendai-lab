@@ -45,6 +45,26 @@ Before adapting an OMO feature, all of these conditions must be true:
 
 ## Agent Model
 
+## 0.1 Runtime Note
+
+This file records the broader architecture direction of the repository, but the
+`0.1` release ships a narrower default runtime surface.
+
+For `0.1` specifically:
+
+- plugin primary agents are not registered into the default runtime
+- OpenCode native `build`, `plan`, `explore`, and `general` remain the visible
+  main-agent surface
+- the plugin registers only a minimal OMOS specialist set by default:
+  `explorer`, `librarian`, `oracle`, `designer`, `fixer`
+- durable scientific run tools such as `save_plan`, `load_domain_pack`,
+  `load_native_run`, and `review_scientific_run` are repository capabilities,
+  not part of the default `0.1` runtime registration
+
+Where this document describes a larger future or retained architecture, treat
+those sections as source-of-truth for direction, not as a statement that the
+`0.1` runtime exposes every capability by default.
+
 ### OpenCode Native Defaults
 
 OpenCode native agents remain the normal visible entry points:
@@ -59,7 +79,8 @@ explicitly enables that behavior.
 
 ### Embedded V1 Primary Lanes
 
-The current mainline intentionally retains these V1-derived primary lanes:
+The repository still contains these V1-derived primary lanes as migration
+material and optional capability source:
 
 | Internal name | Display name | Role |
 |---|---|---|
@@ -69,9 +90,9 @@ The current mainline intentionally retains these V1-derived primary lanes:
 | `bio-orchestrator` | `bio-analyst` | biology and bioinformatics primary workflow |
 | `chem-orchestrator` | `chem-analyst` | chemistry and chemoinformatics primary workflow |
 
-They were added to the current repository by commit `d4cdc68` and are part of
-the current architecture. They are hidden primary agents, not deprecated files
-and not subagents.
+They were added to the current repository by commit `d4cdc68`. In `0.1` they
+are not part of the default registered runtime surface, but they remain
+important source material when evaluating future agent recovery.
 
 `hidden` means they do not need to crowd the normal agent picker. It does not
 mean they should be deleted, disabled, or treated as implementation residue.
@@ -194,13 +215,16 @@ are exposed. This provides recovery after process interruption while retaining
 
 ## Durable Run Model
 
+This model exists in the repository, but it is not part of the default `0.1`
+registered tool surface.
+
 The `.opencode/extendai-lab/runs/` model is shared infrastructure for all
 compatible primary lanes.
 
 Canonical plans live under `.opencode/extendai-lab/plans/`. A run references a
 saved plan; it does not create a second independent plan file.
 
-Current commands use the native default path:
+The broader intended command path is:
 
 - native `plan`, `prometheus`, or another compatible lane writes the canonical
   plan with `save_plan`
@@ -219,6 +243,9 @@ durable research run. It writes the structured review input and decision to
 permits continuation. That later review must list the exact outstanding
 follow-ups it resolved; a clean set of new metrics alone cannot clear a prior
 pause.
+
+Again, these tools and commands are not registered into the default `0.1`
+runtime even though the repository contains their implementation.
 
 This default routing is not an exclusivity rule. The artifacts should remain
 usable by V1-derived primary lanes as explicit lane handoff support is added.

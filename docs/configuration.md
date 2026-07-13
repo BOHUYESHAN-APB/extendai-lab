@@ -40,8 +40,17 @@ When making changes, prioritize these axes:
 - agent permission boundaries
 - essential MCP and tool registration
 - minimal bundled skills
-- essential MCP registration
 - a small agent registration surface
+
+### 0.1 Default Surface
+
+The default registered runtime in `0.1` is intentionally small:
+
+- no plugin primary agents
+- minimal specialist agents only
+- built-in MCPs: `websearch`, `context7`, `gh_grep`
+- scientific MCPs present in config but disabled by default
+- no default registration of the repository's scientific run tools
 
 ## Practical Rule
 

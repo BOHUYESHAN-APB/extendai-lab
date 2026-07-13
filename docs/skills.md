@@ -27,6 +27,9 @@ The practical default is smaller:
 - scientific capability is restored first through opt-in MCPs rather than a new
   workflow layer
 
+That means the default runtime does not automatically attach the scientific MCPs
+to any specialist agent. Enabling them is an explicit configuration choice.
+
 ## Rule Of Thumb
 
 Keep a skill visible only if it is a durable cross-domain support capability.

@@ -45,7 +45,7 @@ bun run build
 Use these checks after local setup:
 
 ```bash
-bun test src/discovery
+bun test src/mcp/index.test.ts src/agents/index.test.ts
 bun run build
 ```
 
