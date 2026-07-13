@@ -57,6 +57,8 @@ For `0.1` specifically:
   main-agent surface
 - the plugin registers only a minimal OMOS specialist set by default:
   `explorer`, `librarian`, `oracle`, `designer`, `fixer`
+- the plugin registers only a minimal default tool surface:
+  `webfetch`, `ast_grep_search`, `ast_grep_replace`, plus optional `acp_run`
 - durable scientific run tools such as `save_plan`, `load_domain_pack`,
   `load_native_run`, and `review_scientific_run` are repository capabilities,
   not part of the default `0.1` runtime registration

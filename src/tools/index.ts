@@ -1,3 +1,6 @@
+// Only a subset of these factories is registered by the default 0.1 runtime.
+// The rest remain repository-resident implementation for later cleanup or
+// future opt-in recovery.
 // AST-grep tools
 export { createAcpRunTool } from './acp-run';
 export { ast_grep_replace, ast_grep_search } from './ast-grep';

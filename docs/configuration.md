@@ -50,6 +50,8 @@ The default registered runtime in `0.1` is intentionally small:
 - minimal specialist agents only
 - built-in MCPs: `websearch`, `context7`, `gh_grep`
 - scientific MCPs present in config but disabled by default
+- default tools: `webfetch`, `ast_grep_search`, `ast_grep_replace`, plus
+  optional `acp_run`
 - no default registration of the repository's scientific run tools
 
 ## Practical Rule

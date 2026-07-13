@@ -258,12 +258,14 @@ export const PluginConfigSchema = z
     compactSidebar: z
       .boolean()
       .optional()
-      .describe('Use the compact TUI sidebar layout when enabled.'),
+      .describe(
+        'Use the compact TUI sidebar layout when enabled. Unsupported in the default 0.1 runtime.',
+      ),
     autoUpdate: z
       .boolean()
       .optional()
       .describe(
-        'Disable automatic installation of plugin updates when false. Defaults to true.',
+        'Disable automatic installation of plugin updates when false. Unsupported in the default 0.1 runtime.',
       ),
     presets: z.record(z.string(), PresetSchema).optional(),
     agents: z.record(z.string(), AgentOverrideConfigSchema).optional(),
@@ -290,15 +292,25 @@ export const PluginConfigSchema = z
         'Skill names to disable completely. Disabled skills are not granted to agents, even when referenced by presets or agent overrides.',
       ),
     // Multiplexer config (new unified config - preferred)
-    multiplexer: MultiplexerConfigSchema.optional(),
+    multiplexer: MultiplexerConfigSchema.optional().describe(
+      'Legacy multiplexer configuration retained in schema, but not wired into the default 0.1 runtime.',
+    ),
     // Legacy tmux config (for backward compatibility)
     // When tmux.enabled is true, it's equivalent to multiplexer.type = 'tmux'
-    tmux: TmuxConfigSchema.optional(),
+    tmux: TmuxConfigSchema.optional().describe(
+      'Legacy tmux compatibility configuration retained in schema, but not wired into the default 0.1 runtime.',
+    ),
     websearch: WebsearchConfigSchema.optional(),
-    interview: InterviewConfigSchema.optional(),
-    backgroundJobs: BackgroundJobsConfigSchema.optional(),
+    interview: InterviewConfigSchema.optional().describe(
+      'Interview subsystem configuration retained in schema, but not wired into the default 0.1 runtime.',
+    ),
+    backgroundJobs: BackgroundJobsConfigSchema.optional().describe(
+      'Background job configuration retained in schema, but not wired into the default 0.1 runtime.',
+    ),
     fallback: FailoverConfigSchema.optional(),
-    council: CouncilConfigSchema.optional(),
+    council: CouncilConfigSchema.optional().describe(
+      'Council configuration retained in schema, but not wired into the default 0.1 runtime.',
+    ),
     acpAgents: AcpAgentsConfigSchema.optional(),
   })
   .superRefine((value, ctx) => {

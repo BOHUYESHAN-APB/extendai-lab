@@ -32,6 +32,8 @@ Default runtime surface in `0.1`:
 - built-in MCPs: `websearch`, `context7`, `gh_grep`
 - opt-in scientific MCPs available in config: `semantic_scholar_fastmcp`,
   `arxiv_mcp`, `paper_search_mcp`
+- default plugin tools: `webfetch`, `ast_grep_search`, `ast_grep_replace`, and
+  optional `acp_run` when ACP agents are configured
 
 ## What We Kept From Upstream
 
