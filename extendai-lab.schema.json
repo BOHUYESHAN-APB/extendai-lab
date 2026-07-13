@@ -9,11 +9,11 @@
       "type": "boolean"
     },
     "compactSidebar": {
-      "description": "Use the compact TUI sidebar layout when enabled.",
+      "description": "Use the compact TUI sidebar layout when enabled. Unsupported in the default 0.1 runtime.",
       "type": "boolean"
     },
     "autoUpdate": {
-      "description": "Disable automatic installation of plugin updates when false. Defaults to true.",
+      "description": "Disable automatic installation of plugin updates when false. Unsupported in the default 0.1 runtime.",
       "type": "boolean"
     },
     "presets": {
@@ -216,6 +216,7 @@
       }
     },
     "multiplexer": {
+      "description": "Legacy multiplexer configuration retained in schema, but not wired into the default 0.1 runtime.",
       "type": "object",
       "properties": {
         "type": {
@@ -257,6 +258,7 @@
       }
     },
     "tmux": {
+      "description": "Legacy tmux compatibility configuration retained in schema, but not wired into the default 0.1 runtime.",
       "type": "object",
       "properties": {
         "enabled": {
@@ -296,6 +298,7 @@
       }
     },
     "interview": {
+      "description": "Interview subsystem configuration retained in schema, but not wired into the default 0.1 runtime.",
       "type": "object",
       "properties": {
         "maxQuestions": {
@@ -327,6 +330,7 @@
       }
     },
     "backgroundJobs": {
+      "description": "Background job configuration retained in schema, but not wired into the default 0.1 runtime.",
       "type": "object",
       "properties": {
         "maxSessionsPerAgent": {
@@ -375,6 +379,7 @@
       "additionalProperties": false
     },
     "council": {
+      "description": "Council configuration retained in schema, but not wired into the default 0.1 runtime.",
       "type": "object",
       "properties": {
         "presets": {
