@@ -2,9 +2,9 @@ import { describe, expect, it } from 'bun:test';
 import { getSkillPermissionsForAgent } from './skills';
 
 describe('skills permissions', () => {
-  it('should allow all skills for orchestrator by default', () => {
-    const permissions = getSkillPermissionsForAgent('orchestrator');
-    expect(permissions['*']).toBe('allow');
+  it('should deny wildcard skills for default visible specialists', () => {
+    const permissions = getSkillPermissionsForAgent('explorer');
+    expect(permissions['*']).toBe('deny');
   });
 
   it('should deny all skills for other agents by default', () => {
@@ -22,14 +22,16 @@ describe('skills permissions', () => {
     expect(oraclePerms.simplify).toBe('allow');
     expect(oraclePerms['requesting-code-review']).toBe('allow');
 
-    const orchestratorPerms = getSkillPermissionsForAgent('orchestrator');
-    expect(orchestratorPerms.clonedeps).toBe('allow');
-    expect(orchestratorPerms.codemap).toBe('allow');
+    const explorerPerms = getSkillPermissionsForAgent('explorer');
+    expect(explorerPerms.codemap).toBe('allow');
+
+    const librarianPerms = getSkillPermissionsForAgent('librarian');
+    expect(librarianPerms.clonedeps).toBe('allow');
   });
 
   it('should honor explicit skill list overrides', () => {
     // Override with empty list
-    const emptyPerms = getSkillPermissionsForAgent('orchestrator', []);
+    const emptyPerms = getSkillPermissionsForAgent('explorer', []);
     expect(emptyPerms['*']).toBe('deny');
     expect(Object.keys(emptyPerms).length).toBe(1);
 

@@ -438,7 +438,7 @@ describe('config-io', () => {
     expect(saved.preset).toBe('openai');
     expect(saved.presets.openai).toBeDefined();
     expect(saved.presets['opencode-go']).toBeDefined();
-    expect(saved.tmux.enabled).toBe(true);
+    expect(saved.tmux).toBeUndefined();
   });
 
   test('writeLiteConfig writes selected preset', () => {
@@ -456,14 +456,9 @@ describe('config-io', () => {
 
     const saved = JSON.parse(readFileSync(litePath, 'utf-8'));
     expect(saved.preset).toBe('opencode-go');
-    expect(saved.disabled_agents).toEqual([]);
     expect(saved.presets.openai).toBeDefined();
-    expect(saved.presets['opencode-go'].orchestrator.model).toBe(
-      'opencode-go/glm-5.2',
-    );
-    expect(saved.presets['opencode-go'].observer.model).toBe(
-      'opencode-go/kimi-k2.6',
-    );
+    expect(saved.presets['opencode-go'].orchestrator).toBeUndefined();
+    expect(saved.presets['opencode-go'].observer).toBeUndefined();
   });
 
   test('restoreDefaultAgents re-enables conflicting OpenCode built-in agents', () => {
@@ -597,10 +592,7 @@ describe('config-io', () => {
     const litePath = join(tmpDir, 'opencode', 'extendai-lab.json');
     paths.ensureConfigDir();
 
-    writeFileSync(
-      configPath,
-      JSON.stringify({ plugin: ['extendai-lab'] }),
-    );
+    writeFileSync(configPath, JSON.stringify({ plugin: ['extendai-lab'] }));
     writeFileSync(
       litePath,
       JSON.stringify({

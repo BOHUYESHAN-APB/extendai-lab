@@ -27,15 +27,10 @@ describe('providers', () => {
       'https://unpkg.com/extendai-lab@latest/extendai-lab.schema.json',
     );
     expect(config.preset).toBe('openai');
-    expect(config.disabled_agents).toBeUndefined();
     expect((config.presets as any)['opencode-go']).toBeDefined();
-    expect((config.presets as any)['opencode-go'].observer.model).toBe(
-      'opencode-go/kimi-k2.6',
-    );
     const agents = (config.presets as any).openai;
     expect(agents).toBeDefined();
-    expect(agents.orchestrator.model).toBe('openai/gpt-5.5');
-    expect(agents.orchestrator.variant).toBe('medium');
+    expect(agents.orchestrator).toBeUndefined();
     expect(agents.fixer.model).toBe('openai/gpt-5.5');
     expect(agents.fixer.variant).toBe('low');
   });
@@ -49,9 +44,6 @@ describe('providers', () => {
     });
 
     const agents = (config.presets as any).openai;
-    expect(agents.orchestrator.model).toBe(
-      MODEL_MAPPINGS.openai.orchestrator.model,
-    );
     expect(agents.oracle.model).toBe('openai/gpt-5.5');
     expect(agents.oracle.variant).toBe('high');
     expect(agents.librarian.model).toBe('openai/gpt-5.4-mini');
@@ -72,11 +64,10 @@ describe('providers', () => {
     });
 
     expect(config.preset).toBe('opencode-go');
-    expect(config.disabled_agents).toEqual([]);
     expect((config.presets as any).openai).toBeDefined();
     const agents = (config.presets as any)['opencode-go'];
     expect(agents).toBeDefined();
-    expect(agents.orchestrator.model).toBe('opencode-go/glm-5.2');
+    expect(agents.orchestrator).toBeUndefined();
     expect(agents.oracle.model).toBe('opencode-go/qwen3.7-max');
     expect(agents.oracle.variant).toBe('max');
     expect(agents.council).toBeUndefined();
@@ -85,7 +76,7 @@ describe('providers', () => {
     expect(agents.designer.model).toBe('opencode-go/kimi-k2.7-code');
     expect(agents.fixer.model).toBe('opencode-go/deepseek-v4-flash');
     expect(agents.fixer.variant).toBe('high');
-    expect(agents.observer.model).toBe('opencode-go/kimi-k2.6');
+    expect(agents.observer).toBeUndefined();
   });
 
   test('generateLiteConfig rejects unsupported preset', () => {
@@ -124,7 +115,7 @@ describe('providers', () => {
     ).toThrow('Unsupported preset "toString"');
   });
 
-  test('generateLiteConfig enables tmux when requested', () => {
+  test('generateLiteConfig does not write tmux defaults in 0.1', () => {
     const config = generateLiteConfig({
       hasTmux: true,
       installCustomSkills: false,
@@ -132,9 +123,7 @@ describe('providers', () => {
       reset: false,
     });
 
-    expect(config.tmux).toBeDefined();
-    expect((config.tmux as any).enabled).toBe(true);
-    expect((config.tmux as any).layout).toBe('main-vertical');
+    expect(config.tmux).toBeUndefined();
   });
 
   test('generateLiteConfig does not include companion defaults', () => {
@@ -164,20 +153,17 @@ describe('providers', () => {
     });
 
     const agents = (config.presets as any).openai;
-    // Orchestrator should always have '*'
-    expect(agents.orchestrator.skills).toEqual(['*']);
-
     // Oracle should have bundled simplify
     expect(agents.oracle.skills).toContain('simplify');
 
-    // Orchestrator should implicitly cover bundled codemap via '*'
-    expect(agents.orchestrator.skills).toContain('*');
+    // Explorer should get codemap in the minimal 0.1 runtime
+    expect(agents.explorer.skills).toContain('codemap');
+
+    // Librarian should get clonedeps in the minimal 0.1 runtime
+    expect(agents.librarian.skills).toContain('clonedeps');
 
     // Designer should have no bundled skills by default
     expect(agents.designer.skills).toEqual([]);
-
-    // Explorer should have no bundled skills by default
-    expect(agents.explorer.skills).toEqual([]);
 
     // Fixer should have no bundled skills by default
     expect(agents.fixer.skills).toEqual([]);
@@ -192,8 +178,8 @@ describe('providers', () => {
     });
 
     const agents = (config.presets as any).openai;
-    expect(agents.orchestrator.mcps).toBeDefined();
-    expect(Array.isArray(agents.orchestrator.mcps)).toBe(true);
+    expect(agents.oracle.mcps).toBeDefined();
+    expect(Array.isArray(agents.oracle.mcps)).toBe(true);
     expect(agents.librarian.mcps).toBeDefined();
     expect(Array.isArray(agents.librarian.mcps)).toBe(true);
   });
@@ -207,7 +193,7 @@ describe('providers', () => {
     });
 
     const agents = (config.presets as any).openai;
-    expect(agents.orchestrator.mcps).toEqual(['*', '!context7']);
+    expect(agents.oracle.mcps).toEqual([]);
     expect(agents.librarian.mcps).toContain('websearch');
     expect(agents.librarian.mcps).toContain('context7');
     expect(agents.librarian.mcps).toContain('gh_grep');

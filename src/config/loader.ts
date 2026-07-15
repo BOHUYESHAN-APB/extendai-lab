@@ -18,7 +18,40 @@ export type ConfigLoadWarningKind =
   | 'invalid-json'
   | 'invalid-schema'
   | 'read-error'
-  | 'missing-preset';
+  | 'missing-preset'
+  | 'unsupported-config';
+
+const DEFAULT_RUNTIME_NOOP_KEYS = [
+  'compactSidebar',
+  'autoUpdate',
+  'multiplexer',
+  'tmux',
+  'interview',
+  'backgroundJobs',
+  'council',
+] as const;
+
+function warnUnsupportedConfigKeys(
+  configPath: string,
+  config: PluginConfig,
+  options?: LoadPluginConfigOptions,
+): void {
+  for (const key of DEFAULT_RUNTIME_NOOP_KEYS) {
+    if (!(key in config) || config[key] === undefined) {
+      continue;
+    }
+
+    const message = `${key} is retained for compatibility but is not wired into the default 0.1 runtime`;
+    options?.onWarning?.({
+      path: configPath,
+      kind: 'unsupported-config',
+      message,
+    });
+    if (!options?.silent) {
+      console.warn(`[${PLUGIN_LOG_LABEL}] ${configPath}: ${message}`);
+    }
+  }
+}
 
 /**
  * A warning emitted while loading plugin configuration.
@@ -103,6 +136,8 @@ function loadConfigFromPath(
       return null;
     }
 
+    warnUnsupportedConfigKeys(configPath, result.data, options);
+
     return result.data;
   } catch (error) {
     // File doesn't exist or isn't readable - this is expected and fine
@@ -183,7 +218,9 @@ export function findPluginConfigPaths(directory: string): {
 
   let projectConfigPath: string | null = null;
   for (const baseName of PLUGIN_CONFIG_BASENAMES) {
-    const candidate = findConfigPath(path.join(directory, '.opencode', baseName));
+    const candidate = findConfigPath(
+      path.join(directory, '.opencode', baseName),
+    );
     if (candidate) {
       projectConfigPath = candidate;
       break;

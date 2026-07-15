@@ -26,13 +26,13 @@ export const CUSTOM_SKILLS: CustomSkill[] = [
   {
     name: 'codemap',
     description: 'Repository understanding and hierarchical codemap generation',
-    allowedAgents: ['orchestrator'],
+    allowedAgents: ['explorer'],
     sourcePath: 'src/skills/codemap',
   },
   {
     name: 'clonedeps',
     description: 'Clone important dependency source for local inspection',
-    allowedAgents: ['orchestrator'],
+    allowedAgents: ['librarian'],
     sourcePath: 'src/skills/clonedeps',
   },
 ];

@@ -46,6 +46,17 @@ type AgentFactory = (
   customAppendPrompt?: string,
 ) => AgentDefinition;
 
+const DEFAULT_RUNTIME_SUBAGENT_NAMES = [
+  'explorer',
+  'librarian',
+  'oracle',
+  'designer',
+  'fixer',
+] as const satisfies readonly SubagentName[];
+const DEFAULT_RUNTIME_SUBAGENT_NAME_SET = new Set<string>(
+  DEFAULT_RUNTIME_SUBAGENT_NAMES,
+);
+
 const COUNCIL_TOOL_ALLOWED_AGENTS = new Set(['council']);
 const CANCEL_TASK_ALLOWED_AGENTS = new Set(['orchestrator']);
 const SCIENTIFIC_RUN_ALLOWED_AGENTS = new Set([
@@ -362,7 +373,7 @@ const HIDDEN_PRIMARY_FACTORIES: Record<
  */
 export function createAgents(
   config?: PluginConfig,
-  options?: { projectDirectory?: string },
+  options?: { projectDirectory?: string; defaultRuntime?: boolean },
 ): AgentDefinition[] {
   const disabled = getDisabledAgents(config);
   if (!config?.council) {
@@ -394,6 +405,11 @@ export function createAgents(
   const protoSubAgents = (
     Object.entries(SUBAGENT_FACTORIES) as [SubagentName, AgentFactory][]
   )
+    .filter(
+      ([name]) =>
+        options?.defaultRuntime !== true ||
+        DEFAULT_RUNTIME_SUBAGENT_NAME_SET.has(name),
+    )
     .filter(([name]) => !disabled.has(name))
     .map(([name, factory]) => {
       // Get base agent definition using the subagent factory with undefined prompts
@@ -529,6 +545,41 @@ export function createAgents(
     ...customSubAgents,
     ...acpSubAgents,
   ];
+
+  if (options?.defaultRuntime === true) {
+    const usedDisplayNames = new Set<string>();
+    for (const agent of allSubAgents) {
+      if (!agent.displayName) {
+        continue;
+      }
+      const normalizedDisplayName = normalizeDisplayName(agent.displayName);
+      if (!isSafeDisplayName(normalizedDisplayName)) {
+        throw new Error(
+          `displayName '${normalizedDisplayName}' must match /^[a-z][a-z0-9_-]*$/i`,
+        );
+      }
+      if (usedDisplayNames.has(normalizedDisplayName)) {
+        throw new Error(
+          `Duplicate displayName '${normalizedDisplayName}' assigned to multiple agents`,
+        );
+      }
+      usedDisplayNames.add(normalizedDisplayName);
+    }
+
+    for (const displayName of usedDisplayNames) {
+      if (
+        (ALL_AGENT_NAMES as readonly string[]).includes(displayName) ||
+        customAgentNames.includes(displayName) ||
+        acpAgentNames.includes(displayName)
+      ) {
+        throw new Error(
+          `displayName '${displayName}' conflicts with an agent name`,
+        );
+      }
+    }
+
+    return allSubAgents;
+  }
 
   // 3. Create Orchestrator (with its own overrides and custom prompts)
   // DEFAULT_MODELS.orchestrator is undefined; model is resolved via override or
@@ -706,7 +757,7 @@ export function createAgents(
  */
 export function getAgentConfigs(
   config?: PluginConfig,
-  options?: { projectDirectory?: string },
+  options?: { projectDirectory?: string; defaultRuntime?: boolean },
 ): Record<string, SDKAgentConfig> {
   const agents = createAgents(config, options);
 

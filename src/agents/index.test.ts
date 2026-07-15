@@ -306,9 +306,6 @@ describe('skill permissions', () => {
     )?.skill as Record<string, string>;
     // orchestrator gets wildcard allow by default
     expect(skillPerm?.['*']).toBe('allow');
-    // CUSTOM_SKILLS loop must also add a named codemap entry for orchestrator
-    expect(skillPerm?.codemap).toBe('allow');
-    expect(skillPerm?.clonedeps).toBe('allow');
     expect(
       (orchestrator?.config.permission as Record<string, unknown>)
         ?.load_domain_pack,
@@ -352,6 +349,22 @@ describe('skill permissions', () => {
     const skillPerm = (oracle?.config.permission as Record<string, unknown>)
       ?.skill as Record<string, string>;
     expect(skillPerm?.simplify).toBe('allow');
+  });
+
+  test('explorer gets codemap and librarian gets clonedeps by default', () => {
+    const agents = createAgents();
+    const explorer = agents.find((a) => a.name === 'explorer');
+    const librarian = agents.find((a) => a.name === 'librarian');
+
+    const explorerSkills = (
+      explorer?.config.permission as Record<string, unknown>
+    )?.skill as Record<string, string>;
+    const librarianSkills = (
+      librarian?.config.permission as Record<string, unknown>
+    )?.skill as Record<string, string>;
+
+    expect(explorerSkills?.codemap).toBe('allow');
+    expect(librarianSkills?.clonedeps).toBe('allow');
   });
 });
 

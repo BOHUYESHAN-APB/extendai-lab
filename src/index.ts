@@ -62,18 +62,6 @@ const HEALTH_CHECK = {
   minMcps: 1,
 } as const;
 
-const EXCLUDED_RUNTIME_AGENT_NAMES = new Set([
-  'orchestrator',
-  'deep-worker',
-  'prometheus',
-  'atlas',
-  'bio-orchestrator',
-  'chem-orchestrator',
-  'observer',
-  'council',
-  'councillor',
-]);
-
 const ExtendAiLabPlugin: Plugin = async (ctx) => {
   const sessionId = new Date().toISOString().replace(/[-:]/g, '').slice(0, 15);
   initLogger(sessionId);
@@ -112,27 +100,15 @@ const ExtendAiLabPlugin: Plugin = async (ctx) => {
     config = loadPluginConfig(ctx.directory);
 
     rewriteDisplayNameMentions = createDisplayNameMentionRewriter(config);
-    agentDefs = createAgents(config, { projectDirectory: ctx.directory });
-    const allAgentConfigs = getAgentConfigs(config, {
+    agentDefs = createAgents(config, {
       projectDirectory: ctx.directory,
+      defaultRuntime: true,
     });
-    runtimeAgentDefs = agentDefs.filter(
-      (agent) => !EXCLUDED_RUNTIME_AGENT_NAMES.has(agent.name),
-    );
-    const runtimeAgentNames = new Set(
-      runtimeAgentDefs.map((agent) => agent.name),
-    );
-    const runtimeDisplayNames = new Set(
-      runtimeAgentDefs
-        .map((agent) => agent.displayName?.trim().replace(/^@/, ''))
-        .filter((name): name is string => Boolean(name)),
-    );
-    agents = Object.fromEntries(
-      Object.entries(allAgentConfigs).filter(
-        ([name]) =>
-          runtimeAgentNames.has(name) || runtimeDisplayNames.has(name),
-      ),
-    );
+    runtimeAgentDefs = agentDefs;
+    agents = getAgentConfigs(config, {
+      projectDirectory: ctx.directory,
+      defaultRuntime: true,
+    });
 
     // Build model array map and runtime fallback chains from _modelArray
     // entries (when the user configures model as an array in

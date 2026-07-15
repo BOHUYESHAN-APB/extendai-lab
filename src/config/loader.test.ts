@@ -367,6 +367,33 @@ describe('onWarning callback', () => {
     expect(config.agents?.oracle?.model).toBe('valid/model');
   });
 
+  test('unsupported 0.1 runtime config calls onWarning with unsupported-config', () => {
+    const projectDir = path.join(tempDir, 'project');
+    const projectConfigDir = path.join(projectDir, '.opencode');
+    fs.mkdirSync(projectConfigDir, { recursive: true });
+    fs.writeFileSync(
+      path.join(projectConfigDir, 'oh-my-opencode-slim.json'),
+      JSON.stringify({
+        tmux: { enabled: true },
+        council: { presets: { default: {} } },
+      }),
+    );
+
+    const warnings: ConfigLoadWarning[] = [];
+    const config = loadPluginConfig(projectDir, {
+      onWarning: (warning) => warnings.push(warning),
+      silent: true,
+    });
+
+    expect(config.tmux?.enabled).toBe(true);
+    expect(warnings.map((warning) => warning.kind)).toEqual([
+      'unsupported-config',
+      'unsupported-config',
+    ]);
+    expect(warnings[0]?.message).toContain('tmux');
+    expect(warnings[1]?.message).toContain('council');
+  });
+
   test('no options object does not break loadPluginConfig', () => {
     const projectDir = path.join(tempDir, 'project');
     const projectConfigDir = path.join(projectDir, '.opencode');
