@@ -153,6 +153,11 @@ export const McpNameSchema = z.enum([
   'websearch',
   'context7',
   'gh_grep',
+  'browser_puppeteer',
+  'chrome_devtools_mcp',
+  'deepwiki_mcp',
+  'open_websearch_mcp',
+  'cua_driver',
   'arxiv_mcp',
   'paper_search_mcp',
   'semantic_scholar_fastmcp',
@@ -279,6 +284,12 @@ export const PluginConfigSchema = z
           "By default, 'observer' is disabled. Remove it from this list and configure a vision-capable model to enable.",
       ),
     disabled_mcps: z.array(z.string()).optional(),
+    enabled_mcps: z
+      .array(McpNameSchema)
+      .optional()
+      .describe(
+        'Built-in MCPs to enable explicitly. disabled_mcps takes precedence.',
+      ),
     disabled_tools: z
       .array(z.string())
       .optional()

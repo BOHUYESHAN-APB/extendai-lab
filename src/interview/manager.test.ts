@@ -2,6 +2,8 @@ import { describe, expect, mock, test } from 'bun:test';
 import * as fs from 'node:fs/promises';
 import { createServer as createHttpServer } from 'node:http';
 import { createServer as createNetServer } from 'node:net';
+import { tmpdir } from 'node:os';
+import path from 'node:path';
 import type { PluginConfig } from '../config';
 import { readDashboardAuthFile } from './dashboard';
 import { createInterviewManager } from './manager';
@@ -90,7 +92,7 @@ describe('interview manager - per-session mode', () => {
     });
 
     test('creates interview with /interview command', async () => {
-      const tempDir = await fs.mkdtemp('/tmp/manager-test-');
+      const tempDir = await fs.mkdtemp(path.join(tmpdir(), 'manager-test-'));
       const ctx = createMockContext({ directory: tempDir });
       const config = createTestConfig({ port: 0 });
 
@@ -117,7 +119,7 @@ describe('interview manager - per-session mode', () => {
     });
 
     test('marks interview as abandoned on session.deleted event', async () => {
-      const tempDir = await fs.mkdtemp('/tmp/manager-test-');
+      const tempDir = await fs.mkdtemp(path.join(tmpdir(), 'manager-test-'));
       const ctx = createMockContext({ directory: tempDir });
       const config = createTestConfig({ port: 0 });
 
@@ -154,7 +156,7 @@ describe('interview manager - per-session mode', () => {
     });
 
     test('registers session when interview is created', async () => {
-      const tempDir = await fs.mkdtemp('/tmp/manager-test-');
+      const tempDir = await fs.mkdtemp(path.join(tmpdir(), 'manager-test-'));
       const ctx = createMockContext({ directory: tempDir });
 
       const freePort = await findFreePort();
@@ -210,7 +212,7 @@ describe('interview manager - per-session mode', () => {
   describe('dashboard: true with port 0', () => {
     test('activates dashboard mode and creates interview', async () => {
       const freePort = await findFreePort();
-      const tempDir = await fs.mkdtemp('/tmp/manager-test-');
+      const tempDir = await fs.mkdtemp(path.join(tmpdir(), 'manager-test-'));
       const ctx = createMockContext({ directory: tempDir });
 
       const config = createTestConfig({
@@ -245,7 +247,7 @@ describe('interview manager - per-session mode', () => {
 
 describe('interview manager - state push callback wiring', () => {
   test('in dashboard mode, state push callback is wired', async () => {
-    const tempDir = await fs.mkdtemp('/tmp/manager-test-');
+    const tempDir = await fs.mkdtemp(path.join(tmpdir(), 'manager-test-'));
     const ctx = createMockContext({ directory: tempDir });
 
     const freePort = await findFreePort();
@@ -304,7 +306,7 @@ describe('interview manager - state push callback wiring', () => {
   });
 
   test('in per-session mode, setBaseUrlResolver is called', async () => {
-    const tempDir = await fs.mkdtemp('/tmp/manager-test-');
+    const tempDir = await fs.mkdtemp(path.join(tmpdir(), 'manager-test-'));
     const ctx = createMockContext({ directory: tempDir });
     const config = createTestConfig({ port: 0 });
 
@@ -334,7 +336,7 @@ describe('interview manager - state push callback wiring', () => {
 
 describe('interview manager - session registration', () => {
   test('registers session after handleCommandExecuteBefore in dashboard mode', async () => {
-    const tempDir = await fs.mkdtemp('/tmp/manager-test-');
+    const tempDir = await fs.mkdtemp(path.join(tmpdir(), 'manager-test-'));
     const ctx = createMockContext({ directory: tempDir });
 
     const freePort = await findFreePort();
@@ -387,7 +389,7 @@ describe('interview manager - session registration', () => {
   });
 
   test('removes session on session.deleted event', async () => {
-    const tempDir = await fs.mkdtemp('/tmp/manager-test-');
+    const tempDir = await fs.mkdtemp(path.join(tmpdir(), 'manager-test-'));
     const ctx = createMockContext({ directory: tempDir });
 
     const freePort = await findFreePort();
@@ -447,8 +449,8 @@ describe('interview manager - session registration', () => {
   });
 
   test('clears fallback timer when last registered session is deleted', async () => {
-    const dashboardDir = await fs.mkdtemp('/tmp/manager-test-');
-    const clientDir = await fs.mkdtemp('/tmp/manager-test-');
+    const dashboardDir = await fs.mkdtemp(path.join(tmpdir(), 'manager-test-'));
+    const clientDir = await fs.mkdtemp(path.join(tmpdir(), 'manager-test-'));
     const dashboardCtx = createMockContext({ directory: dashboardDir });
     const clientCtx = createMockContext({ directory: clientDir });
 
@@ -517,7 +519,7 @@ describe('interview manager - session registration', () => {
 
 describe('interview manager - edge cases', () => {
   test('handles session.status event with idle status', async () => {
-    const tempDir = await fs.mkdtemp('/tmp/manager-test-');
+    const tempDir = await fs.mkdtemp(path.join(tmpdir(), 'manager-test-'));
     const ctx = createMockContext({ directory: tempDir });
     const config = createTestConfig({ port: 0 });
 
@@ -554,7 +556,7 @@ describe('interview manager - edge cases', () => {
   });
 
   test('handles session.status event without sessionID in properties', async () => {
-    const tempDir = await fs.mkdtemp('/tmp/manager-test-');
+    const tempDir = await fs.mkdtemp(path.join(tmpdir(), 'manager-test-'));
     const ctx = createMockContext({ directory: tempDir });
     const config = createTestConfig({ port: 0 });
 
@@ -579,7 +581,7 @@ describe('interview manager - edge cases', () => {
   });
 
   test('handles unknown event types', async () => {
-    const tempDir = await fs.mkdtemp('/tmp/manager-test-');
+    const tempDir = await fs.mkdtemp(path.join(tmpdir(), 'manager-test-'));
     const ctx = createMockContext({ directory: tempDir });
     const config = createTestConfig({ port: 0 });
 
@@ -602,7 +604,7 @@ describe('interview manager - edge cases', () => {
   });
 
   test('handles handleCommandExecuteBefore without sessionID', async () => {
-    const tempDir = await fs.mkdtemp('/tmp/manager-test-');
+    const tempDir = await fs.mkdtemp(path.join(tmpdir(), 'manager-test-'));
     const ctx = createMockContext({ directory: tempDir });
     const config = createTestConfig({ port: 0 });
 
@@ -629,8 +631,8 @@ describe('interview manager - edge cases', () => {
 
 describe('interview manager - integration with real dashboard', () => {
   test('two managers on same port: first becomes dashboard, second becomes session', async () => {
-    const tempDir1 = await fs.mkdtemp('/tmp/manager-test-');
-    const tempDir2 = await fs.mkdtemp('/tmp/manager-test-');
+    const tempDir1 = await fs.mkdtemp(path.join(tmpdir(), 'manager-test-'));
+    const tempDir2 = await fs.mkdtemp(path.join(tmpdir(), 'manager-test-'));
 
     const ctx1 = createMockContext({ directory: tempDir1 });
     const ctx2 = createMockContext({ directory: tempDir2 });
@@ -754,7 +756,7 @@ describe('interview manager - dashboard election failure fallback', () => {
       });
     });
 
-    const tempDir = await fs.mkdtemp('/tmp/manager-test-');
+    const tempDir = await fs.mkdtemp(path.join(tmpdir(), 'manager-test-'));
     const ctx = createMockContext({ directory: tempDir });
     const config = createTestConfig({
       port,

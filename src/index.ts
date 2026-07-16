@@ -19,7 +19,7 @@ import {
   createJsonErrorRecoveryHook,
 } from './hooks';
 import type { MessageWithParts } from './hooks/types';
-import { createBuiltinMcps } from './mcp';
+import { createBuiltinMcps, mergeMcpConfigs } from './mcp';
 import {
   ast_grep_replace,
   ast_grep_search,
@@ -70,6 +70,7 @@ const ExtendAiLabPlugin: Plugin = async (ctx) => {
     log(`[plugin] disabled by ${PLUGIN_DISABLE_ENV}`);
     return {};
   }
+  log('[plugin] init started', { directory: ctx.directory });
 
   // Declare variables that must survive the try/catch for the return
   // closure. These are set inside the try block.
@@ -125,7 +126,11 @@ const ExtendAiLabPlugin: Plugin = async (ctx) => {
       }
     }
 
-    mcps = createBuiltinMcps(config.disabled_mcps, config.websearch);
+    mcps = createBuiltinMcps(
+      config.disabled_mcps,
+      config.enabled_mcps,
+      config.websearch,
+    );
     acpRunTools =
       Object.keys(config.acpAgents ?? {}).length > 0
         ? { acp_run: createAcpRunTool(config.acpAgents) }
@@ -442,11 +447,7 @@ const ExtendAiLabPlugin: Plugin = async (ctx) => {
       const configMcp = opencodeConfig.mcp as
         | Record<string, unknown>
         | undefined;
-      if (!configMcp) {
-        opencodeConfig.mcp = { ...mcps };
-      } else {
-        Object.assign(configMcp, mcps);
-      }
+      opencodeConfig.mcp = mergeMcpConfigs(mcps, configMcp);
 
       // Get all MCP names from the merged config (built-in + custom)
       const mergedMcpConfig = opencodeConfig.mcp as

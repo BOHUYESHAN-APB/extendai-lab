@@ -151,6 +151,7 @@ This allows consumers to import directly from `src/config` rather than individua
 - `agents`: Per-agent overrides (map of agentName → AgentOverrideConfig)
 - `disabled_agents`: List of agents to disable
 - `disabled_mcps`: List of MCPs to disable
+- `enabled_mcps`: Optional built-in MCPs to enable; disablement takes precedence
 - `disabled_tools`: List of tools to disable
 - `disabled_skills`: List of skills to disable
 - `multiplexer`: Unified pane management config (type, layout, sizes)

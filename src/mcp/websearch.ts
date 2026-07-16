@@ -13,17 +13,15 @@ export function createWebsearchConfig(
 
   if (provider === 'tavily') {
     const tavilyKey = process.env.TAVILY_API_KEY;
-    if (!tavilyKey) {
-      throw new Error(
-        'TAVILY_API_KEY environment variable is required for Tavily provider',
-      );
-    }
     return {
       type: 'remote',
       url: 'https://mcp.tavily.com/mcp/',
-      headers: {
-        Authorization: `Bearer ${tavilyKey}`,
-      },
+      enabled: true,
+      headers: tavilyKey
+        ? {
+            Authorization: `Bearer ${tavilyKey}`,
+          }
+        : undefined,
       oauth: false,
     };
   }
@@ -39,6 +37,7 @@ export function createWebsearchConfig(
   return {
     type: 'remote',
     url: exaUrl,
+    enabled: true,
     oauth: false,
   };
 }

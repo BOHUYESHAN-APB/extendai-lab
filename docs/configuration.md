@@ -10,7 +10,7 @@ The preferred direction is:
 - OpenCode-native rules and instructions first
 - a smaller plugin/runtime surface
 - fewer permanent workflow toggles
-- opt-in scientific MCPs added selectively
+- opt-in engineering and scientific MCPs added selectively
 
 ## What Is Stable Enough To Rely On
 
@@ -18,7 +18,7 @@ The preferred direction is:
 - OpenCode's own config and plugin loading model
 - a reduced bundled skill surface
 - a minimal OMOS specialist-agent surface
-- a small MCP default plus opt-in scientific MCPs
+- a three-MCP default plus opt-in engineering and scientific MCPs
 
 ## What Is Not A Long-Term Public Contract
 
@@ -49,10 +49,28 @@ The default registered runtime in `0.1` is intentionally small:
 - no plugin primary agents
 - minimal specialist agents only
 - built-in MCPs: `websearch`, `context7`, `gh_grep`
-- scientific MCPs present in config but disabled by default
+- optional engineering and scientific MCPs registered but disabled by default
 - default tools: `webfetch`, `ast_grep_search`, `ast_grep_replace`, plus
   optional `acp_run`
 - no default registration of the repository's scientific run tools
+
+### MCP Enablement
+
+Use `enabled_mcps` to start optional built-in MCPs:
+
+```jsonc
+{
+  "enabled_mcps": [
+    "chrome_devtools_mcp",
+    "deepwiki_mcp",
+    "arxiv_mcp"
+  ]
+}
+```
+
+Use `disabled_mcps` to remove a built-in MCP completely. Disablement takes
+precedence when a name appears in both lists. See [MCP Servers](mcps.md) for the
+complete 11-server registry and local runtime requirements.
 
 ## Practical Rule
 

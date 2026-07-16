@@ -15,6 +15,7 @@ import { fileURLToPath } from 'node:url';
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const repoRoot = path.resolve(__dirname, '..');
 const distDir = path.join(repoRoot, 'dist');
+const npmCommand = process.platform === 'win32' ? 'npm.cmd' : 'npm';
 
 const suspiciousPathPatterns = [
   /\/Users\/[^\s'"`]+(?:node_modules|oh-my-opencode-slim|extendai-lab)[^\s'"`]*/,
@@ -25,6 +26,7 @@ const suspiciousImportPatterns = [/from\s+["']vscode-jsonrpc\/node["']/];
 const packagedRequiredFiles = [
   'package.json',
   'README.md',
+  'THIRD_PARTY_NOTICES.md',
   'LICENSE',
   'dist/index.js',
   'dist/index.d.ts',
@@ -47,7 +49,9 @@ function run(command: string, args: string[], options: { cwd?: string } = {}) {
   });
 
   if (result.status !== 0) {
-    const detail = [result.stdout, result.stderr].filter(Boolean).join('\n');
+    const detail = [result.error?.message, result.stdout, result.stderr]
+      .filter(Boolean)
+      .join('\n');
     fail(
       `Command failed: ${command} ${args.join(' ')}${detail ? `\n${detail}` : ''}`,
     );
@@ -109,7 +113,7 @@ function verifyDistHasNoLeakedPaths() {
 
 function packArtifact() {
   console.log('Packing npm artifact...');
-  const output = run('npm', ['pack', '--json', '--ignore-scripts'], {
+  const output = run(npmCommand, ['pack', '--json', '--ignore-scripts'], {
     cwd: repoRoot,
   });
   const parsed = parsePackJson(output);

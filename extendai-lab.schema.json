@@ -201,6 +201,26 @@
         "type": "string"
       }
     },
+    "enabled_mcps": {
+      "description": "Built-in MCPs to enable explicitly. disabled_mcps takes precedence.",
+      "type": "array",
+      "items": {
+        "type": "string",
+        "enum": [
+          "websearch",
+          "context7",
+          "gh_grep",
+          "browser_puppeteer",
+          "chrome_devtools_mcp",
+          "deepwiki_mcp",
+          "open_websearch_mcp",
+          "cua_driver",
+          "arxiv_mcp",
+          "paper_search_mcp",
+          "semantic_scholar_fastmcp"
+        ]
+      }
+    },
     "disabled_tools": {
       "description": "Tool names to disable completely. Disabled tools are not registered with OpenCode and cannot be used by agents.",
       "type": "array",

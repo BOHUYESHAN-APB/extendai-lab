@@ -20,6 +20,7 @@ domain roadmap.
 - [Current Architecture](current-architecture.md)
 - [Installation](installation.md)
 - [Configuration](configuration.md)
+- [MCP Servers](mcps.md)
 - [Skills](skills.md)
 - [Release](release.md)
 - [ExtendAI Core Cleanup](extendai-core-cleanup.md)

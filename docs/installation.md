@@ -45,9 +45,20 @@ bun run build
 Use these checks after local setup:
 
 ```bash
-bun test src/mcp/index.test.ts src/agents/index.test.ts
+bun run lint
+bun run typecheck
+bun test
 bun run build
+bun run verify:release
+bun run verify:host-smoke
 ```
 
-If you are validating broader runtime behavior, inspect the current README and
-the docs in this directory instead of relying on old OMOS setup guides.
+`verify:host-smoke` packs the plugin, installs the current OpenCode host in an
+isolated temporary directory, starts `opencode serve`, checks its health
+endpoint, and fails on plugin-loading errors. GitHub Actions runs this sequence
+on Linux, macOS, and Windows for pushes and pull requests.
+
+The smoke baseline is pinned to `opencode-ai@1.4.3`, matching the plugin SDK
+line used by this release. Set `OPENCODE_HOST_VERSION` to probe another host
+version explicitly; host upgrades should be reviewed as compatibility changes
+rather than entering CI through an unpinned `latest` dependency.

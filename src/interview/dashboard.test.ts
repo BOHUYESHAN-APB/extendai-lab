@@ -1,6 +1,7 @@
 import { describe, expect, test } from 'bun:test';
 import * as fs from 'node:fs/promises';
 import { createServer, get } from 'node:http';
+import { tmpdir } from 'node:os';
 import * as path from 'node:path';
 import { createDashboardServer } from './dashboard';
 
@@ -41,7 +42,7 @@ async function startDashboard() {
 
 // Helper to create a temp directory with interview files
 async function createTempInterviewDir() {
-  const tempDir = await fs.mkdtemp('/tmp/dashboard-test-');
+  const tempDir = await fs.mkdtemp(path.join(tmpdir(), 'dashboard-test-'));
   const interviewDir = path.join(tempDir, 'interview');
   await fs.mkdir(interviewDir, { recursive: true });
   return tempDir;

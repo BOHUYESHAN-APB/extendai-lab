@@ -1,132 +1,128 @@
 import { describe, expect, test } from 'bun:test';
-import { createBuiltinMcps } from './index';
+import { createBuiltinMcps, mergeMcpConfigs } from './index';
+
+const EXPECTED_MCP_NAMES = [
+  'websearch',
+  'context7',
+  'gh_grep',
+  'browser_puppeteer',
+  'chrome_devtools_mcp',
+  'deepwiki_mcp',
+  'open_websearch_mcp',
+  'cua_driver',
+  'arxiv_mcp',
+  'paper_search_mcp',
+  'semantic_scholar_fastmcp',
+] as const;
+
+const DEFAULT_ENABLED_MCP_NAMES = ['websearch', 'context7', 'gh_grep'];
 
 describe('createBuiltinMcps', () => {
-  test('returns all MCPs when no disabled list provided', () => {
+  test('registers the complete first MCP set', () => {
+    expect(Object.keys(createBuiltinMcps())).toEqual(EXPECTED_MCP_NAMES);
+  });
+
+  test('enables only the three core MCPs by default', () => {
     const mcps = createBuiltinMcps();
-    const names = Object.keys(mcps);
+    const enabledNames = Object.entries(mcps)
+      .filter(([, config]) => config.enabled !== false)
+      .map(([name]) => name);
 
-    expect(names).toContain('websearch');
-    expect(names).toContain('context7');
-    expect(names).toContain('gh_grep');
-    expect(names).toContain('arxiv_mcp');
-    expect(names).toContain('paper_search_mcp');
-    expect(names).toContain('semantic_scholar_fastmcp');
+    expect(enabledNames).toEqual(DEFAULT_ENABLED_MCP_NAMES);
   });
 
-  test('returns all MCPs with empty disabled list', () => {
-    const mcps = createBuiltinMcps([]);
-    const names = Object.keys(mcps);
+  test('enables optional MCPs explicitly', () => {
+    const mcps = createBuiltinMcps(
+      [],
+      ['chrome_devtools_mcp', 'semantic_scholar_fastmcp'],
+    );
 
-    expect(names.length).toBe(6);
-    expect(names).toContain('websearch');
-    expect(names).toContain('context7');
-    expect(names).toContain('gh_grep');
-    expect(names).toContain('arxiv_mcp');
-    expect(names).toContain('paper_search_mcp');
-    expect(names).toContain('semantic_scholar_fastmcp');
+    expect(mcps.chrome_devtools_mcp?.enabled).toBe(true);
+    expect(mcps.semantic_scholar_fastmcp?.enabled).toBe(true);
+    expect(mcps.browser_puppeteer?.enabled).toBe(false);
   });
 
-  test('excludes single disabled MCP', () => {
-    const mcps = createBuiltinMcps(['websearch']);
-    const names = Object.keys(mcps);
+  test('gives disabled_mcps precedence over enabled_mcps', () => {
+    const mcps = createBuiltinMcps(
+      ['chrome_devtools_mcp'],
+      ['chrome_devtools_mcp'],
+    );
 
-    expect(names).not.toContain('websearch');
-    expect(names).toContain('context7');
-    expect(names).toContain('gh_grep');
-    expect(names).toContain('arxiv_mcp');
+    expect(mcps.chrome_devtools_mcp).toBeUndefined();
   });
 
-  test('excludes multiple disabled MCPs', () => {
-    const mcps = createBuiltinMcps([
-      'websearch',
-      'gh_grep',
-      'arxiv_mcp',
-      'paper_search_mcp',
-      'semantic_scholar_fastmcp',
-    ]);
-    const names = Object.keys(mcps);
+  test('excludes all selected MCPs', () => {
+    const mcps = createBuiltinMcps(EXPECTED_MCP_NAMES);
 
-    expect(names).not.toContain('websearch');
-    expect(names).not.toContain('gh_grep');
-    expect(names).toContain('context7');
-    expect(names.length).toBe(1);
+    expect(Object.keys(mcps)).toEqual([]);
   });
 
-  test('excludes all MCPs when all disabled', () => {
-    const mcps = createBuiltinMcps([
-      'websearch',
-      'context7',
-      'gh_grep',
-      'arxiv_mcp',
-      'paper_search_mcp',
-      'semantic_scholar_fastmcp',
-    ]);
-    const names = Object.keys(mcps);
+  test('ignores unknown names in disabled_mcps', () => {
+    const mcps = createBuiltinMcps(['unknown_mcp']);
 
-    expect(names.length).toBe(0);
+    expect(Object.keys(mcps)).toEqual(EXPECTED_MCP_NAMES);
   });
 
-  test('ignores unknown MCP names in disabled list', () => {
-    const mcps = createBuiltinMcps(['unknown_mcp', 'nonexistent']);
-    const names = Object.keys(mcps);
+  test('uses the configured websearch provider', () => {
+    const originalKey = process.env.TAVILY_API_KEY;
+    process.env.TAVILY_API_KEY = 'test-key';
 
-    // All valid MCPs should still be present
-    expect(names.length).toBe(6);
-    expect(names).toContain('websearch');
-    expect(names).toContain('context7');
-    expect(names).toContain('gh_grep');
-  });
+    try {
+      const mcps = createBuiltinMcps([], [], { provider: 'tavily' });
 
-  test('MCP configs have required properties', () => {
-    const mcps = createBuiltinMcps();
-
-    for (const [_name, config] of Object.entries(mcps)) {
-      expect(config).toBeDefined();
-      // Each MCP should have either url (remote) or command (local)
-      const hasUrl = 'url' in config;
-      const hasCommand = 'command' in config;
-      expect(hasUrl || hasCommand).toBe(true);
+      expect(
+        mcps.websearch && 'url' in mcps.websearch && mcps.websearch.url,
+      ).toBe('https://mcp.tavily.com/mcp/');
+    } finally {
+      if (originalKey === undefined) {
+        delete process.env.TAVILY_API_KEY;
+      } else {
+        process.env.TAVILY_API_KEY = originalKey;
+      }
     }
   });
 
-  test('websearch MCP has correct structure', () => {
-    const mcps = createBuiltinMcps();
-    const websearch = mcps.websearch;
+  test('defers missing Tavily credentials until the MCP is used', () => {
+    const originalKey = process.env.TAVILY_API_KEY;
+    delete process.env.TAVILY_API_KEY;
 
-    expect(websearch).toBeDefined();
-    expect('url' in websearch).toBe(true);
+    try {
+      const mcps = createBuiltinMcps([], [], { provider: 'tavily' });
+
+      expect(
+        mcps.websearch && 'headers' in mcps.websearch && mcps.websearch.headers,
+      ).toBeUndefined();
+    } finally {
+      if (originalKey !== undefined) {
+        process.env.TAVILY_API_KEY = originalKey;
+      }
+    }
   });
+});
 
-  test('context7 MCP has correct structure', () => {
-    const mcps = createBuiltinMcps();
-    const context7 = mcps.context7;
-
-    expect(context7).toBeDefined();
-    expect('url' in context7).toBe(true);
-  });
-
-  test('gh_grep MCP has correct structure', () => {
-    const mcps = createBuiltinMcps();
-    const gh_grep = mcps.gh_grep;
-
-    expect(gh_grep).toBeDefined();
-    expect('url' in gh_grep).toBe(true);
-  });
-
-  test('scientific literature MCPs are present but default-disabled', () => {
-    const mcps = createBuiltinMcps();
-
-    expect(mcps.arxiv_mcp).toBeDefined();
-    expect(mcps.paper_search_mcp).toBeDefined();
-    expect(mcps.semantic_scholar_fastmcp).toBeDefined();
-    expect(mcps.arxiv_mcp && 'enabled' in mcps.arxiv_mcp).toBe(true);
-    expect(mcps.paper_search_mcp && 'enabled' in mcps.paper_search_mcp).toBe(
-      true,
+describe('mergeMcpConfigs', () => {
+  test('preserves user configuration for a built-in MCP name', () => {
+    const merged = mergeMcpConfigs(
+      {
+        chrome_devtools_mcp: {
+          type: 'local',
+          command: ['npx', '-y', 'chrome-devtools-mcp@1.6.0'],
+          enabled: false,
+        },
+      },
+      {
+        chrome_devtools_mcp: {
+          type: 'remote',
+          url: 'https://example.com/mcp',
+          enabled: true,
+        },
+      },
     );
-    expect(
-      mcps.semantic_scholar_fastmcp &&
-        'enabled' in mcps.semantic_scholar_fastmcp,
-    ).toBe(true);
+
+    expect(merged.chrome_devtools_mcp).toEqual({
+      type: 'remote',
+      url: 'https://example.com/mcp',
+      enabled: true,
+    });
   });
 });

@@ -4,7 +4,7 @@ const LOCAL_MCP_STARTUP_TIMEOUT_MS = 120_000;
 
 export const arxiv_mcp: LocalMcpConfig = {
   type: 'local',
-  command: ['uvx', 'arxiv-mcp-server'],
+  command: ['uvx', 'arxiv-mcp-server==0.5.0'],
   enabled: false,
   timeout: LOCAL_MCP_STARTUP_TIMEOUT_MS,
 };
@@ -15,7 +15,7 @@ export const paper_search_mcp: LocalMcpConfig = {
     'uvx',
     '--native-tls',
     '--from',
-    'paper-search-mcp',
+    'paper-search-mcp==0.1.4',
     'python',
     '-m',
     'paper_search_mcp.server',
@@ -30,7 +30,7 @@ export const semantic_scholar_fastmcp: LocalMcpConfig = {
     'uvx',
     '--native-tls',
     '--from',
-    'semantic-scholar-fastmcp<3.0',
+    'semantic-scholar-fastmcp==0.1.2',
     'semantic-scholar-fastmcp',
   ],
   enabled: false,

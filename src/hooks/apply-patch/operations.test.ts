@@ -1443,13 +1443,15 @@ garbage
     expect(await readText(root, 'before.txt')).toBe('replacement\n');
   });
 
-  test('rewritePatchText blocks a patch when the path escapes through a symlink with a missing ancestor', async () => {
-    const root = await createTempDir();
-    const outside = await createTempDir();
-    await writeFixture(root, 'before.txt', 'alpha\nbeta\n');
-    await symlink(outside, path.join(root, 'linked-outside'));
+  test.skipIf(process.platform === 'win32')(
+    'rewritePatchText blocks a patch when the path escapes through a symlink with a missing ancestor',
+    async () => {
+      const root = await createTempDir();
+      const outside = await createTempDir();
+      await writeFixture(root, 'before.txt', 'alpha\nbeta\n');
+      await symlink(outside, path.join(root, 'linked-outside'));
 
-    const patchText = `*** Begin Patch
+      const patchText = `*** Begin Patch
 *** Update File: before.txt
 *** Move to: linked-outside/missing/child.txt
 @@
@@ -1458,12 +1460,13 @@ garbage
 +BETA
 *** End Patch`;
 
-    await expect(
-      rewritePatchText(root, patchText, DEFAULT_OPTIONS, root),
-    ).rejects.toThrow(
-      'apply_patch blocked: patch contains path outside workspace root:',
-    );
-  });
+      await expect(
+        rewritePatchText(root, patchText, DEFAULT_OPTIONS, root),
+      ).rejects.toThrow(
+        'apply_patch blocked: patch contains path outside workspace root:',
+      );
+    },
+  );
 
   test('rewritePatchText blocks the whole patch if any add/delete escapes root even when an update is rewritable', async () => {
     const root = await createTempDir();
@@ -1511,24 +1514,27 @@ garbage
     );
   });
 
-  test('preparePatchChanges rejects a path that escapes through a symlink with a missing ancestor', async () => {
-    const root = await createTempDir();
-    const outside = await createTempDir();
-    await mkdir(path.join(outside, 'real-target'), { recursive: true });
-    await symlink(outside, path.join(root, 'linked-outside'));
+  test.skipIf(process.platform === 'win32')(
+    'preparePatchChanges rejects a path that escapes through a symlink with a missing ancestor',
+    async () => {
+      const root = await createTempDir();
+      const outside = await createTempDir();
+      await mkdir(path.join(outside, 'real-target'), { recursive: true });
+      await symlink(outside, path.join(root, 'linked-outside'));
 
-    await expect(
-      preparePatchChanges(
-        root,
-        `*** Begin Patch
+      await expect(
+        preparePatchChanges(
+          root,
+          `*** Begin Patch
 *** Add File: linked-outside/missing/child.txt
 +fresh
 *** End Patch`,
-        DEFAULT_OPTIONS,
-        root,
-      ),
-    ).rejects.toThrow(
-      'apply_patch blocked: patch contains path outside workspace root:',
-    );
-  });
+          DEFAULT_OPTIONS,
+          root,
+        ),
+      ).rejects.toThrow(
+        'apply_patch blocked: patch contains path outside workspace root:',
+      );
+    },
+  );
 });

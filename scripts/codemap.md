@@ -19,8 +19,9 @@
     `src/skills/codemap/SKILL.md`, `src/skills/simplify/SKILL.md`, etc.).
   - Performs clean install smoke by importing the installed `dist/index.js` default export in a temp project.
 - `verify-opencode-host-smoke.ts`
-  - Builds temporary OpenCode environment (bin from `bun add opencode-ai`), mounts the plugin tarball,
-    launches `opencode serve`, and probes `http://127.0.0.1:<port>/global/health`.
+  - Builds a temporary OpenCode environment using the pinned compatible host,
+    mounts the plugin tarball, launches `opencode serve`, probes health, and
+    verifies the packaged specialist surface through `/config`.
   - Captures logs and fails on `failed to load plugin` and `cannot find module` patterns.
 - All scripts are executable boundary files (`#!/usr/bin/env bun` / Node), with explicit temp-dir lifecycle management
   and defensive cleanup via `rmSync(..., { force: true, recursive: true })`.
@@ -31,6 +32,8 @@
 - `bun run verify:release` runs `verify-release-artifact.ts`: sanitize dist -> pack artifact -> validate files -> install/import check.
 - `bun run verify:host-smoke` runs `verify-opencode-host-smoke.ts`: pack tarball -> boot isolated host -> wait for health -> verify no plugin-load errors.
 - Both verification scripts are non-interactive and designed for CI/CD pre-publish gates.
+- `.github/workflows/ci.yml` runs lint/typecheck plus full test, build, release,
+  and OpenCode host-smoke matrices on Linux, macOS, and Windows.
 
 ## Integration
 

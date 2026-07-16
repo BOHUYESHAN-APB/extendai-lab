@@ -24,11 +24,11 @@ The practical default is smaller:
 - visible bundled skills stay minimal
 - OpenCode native main agents remain in charge
 - OMOS specialist subagents may use the visible bundled skills
-- scientific capability is restored first through opt-in MCPs rather than a new
-  workflow layer
+- external capability is restored first through opt-in engineering and
+  scientific MCPs rather than a new workflow layer
 
-That means the default runtime does not automatically attach the scientific MCPs
-to any specialist agent. Enabling them is an explicit configuration choice.
+That means the default runtime does not automatically attach optional MCPs to
+any specialist agent. Enabling them is an explicit configuration choice.
 
 ## Rule Of Thumb
 

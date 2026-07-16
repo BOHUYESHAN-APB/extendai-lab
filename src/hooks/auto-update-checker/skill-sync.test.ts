@@ -16,7 +16,8 @@ mock.module('node:fs', () => {
     copyFileSync: (src: string, dest: string) => {
       if (
         failCopyPathFragment &&
-        (src.includes(failCopyPathFragment) || dest.includes(failCopyPathFragment))
+        (src.includes(failCopyPathFragment) ||
+          dest.includes(failCopyPathFragment))
       ) {
         throw new Error('Mocked copy failure');
       }
@@ -276,58 +277,69 @@ describe('syncBundledSkillsFromPackage', () => {
     );
   });
 
-  test('existing destination symlink is skipped and not overwritten', async () => {
-    const skillName = 'symlink-blocking-skill';
-    const skillSrcDir = path.join(fakePackageRoot, 'src', 'skills', skillName);
-    fs.mkdirSync(skillSrcDir, { recursive: true });
-    fs.writeFileSync(path.join(skillSrcDir, 'SKILL.md'), '# Target');
+  test.skipIf(process.platform === 'win32')(
+    'existing destination symlink is skipped and not overwritten',
+    async () => {
+      const skillName = 'symlink-blocking-skill';
+      const skillSrcDir = path.join(
+        fakePackageRoot,
+        'src',
+        'skills',
+        skillName,
+      );
+      fs.mkdirSync(skillSrcDir, { recursive: true });
+      fs.writeFileSync(path.join(skillSrcDir, 'SKILL.md'), '# Target');
 
-    const destSkillsDir = path.join(fakeDestConfigDir, 'skills');
-    fs.mkdirSync(destSkillsDir, { recursive: true });
-    const symlinkTarget = path.join(fakeDestConfigDir, 'custom-skill-target');
-    fs.mkdirSync(symlinkTarget, { recursive: true });
-    fs.writeFileSync(path.join(symlinkTarget, 'SKILL.md'), '# Custom');
-    const destSkillPath = path.join(destSkillsDir, skillName);
-    fs.symlinkSync(symlinkTarget, destSkillPath, 'dir');
+      const destSkillsDir = path.join(fakeDestConfigDir, 'skills');
+      fs.mkdirSync(destSkillsDir, { recursive: true });
+      const symlinkTarget = path.join(fakeDestConfigDir, 'custom-skill-target');
+      fs.mkdirSync(symlinkTarget, { recursive: true });
+      fs.writeFileSync(path.join(symlinkTarget, 'SKILL.md'), '# Custom');
+      const destSkillPath = path.join(destSkillsDir, skillName);
+      fs.symlinkSync(symlinkTarget, destSkillPath, 'dir');
 
-    const result = await syncBundledSkillsFromPackage(fakePackageRoot);
+      const result = await syncBundledSkillsFromPackage(fakePackageRoot);
 
-    expect(result.installed).toHaveLength(0);
-    expect(result.skippedExisting).toContain(skillName);
-    expect(result.failed).toHaveLength(0);
-    expect(fs.lstatSync(destSkillPath).isSymbolicLink()).toBe(true);
-    expect(fs.readFileSync(path.join(symlinkTarget, 'SKILL.md'), 'utf-8')).toBe(
-      '# Custom',
-    );
-  });
+      expect(result.installed).toHaveLength(0);
+      expect(result.skippedExisting).toContain(skillName);
+      expect(result.failed).toHaveLength(0);
+      expect(fs.lstatSync(destSkillPath).isSymbolicLink()).toBe(true);
+      expect(
+        fs.readFileSync(path.join(symlinkTarget, 'SKILL.md'), 'utf-8'),
+      ).toBe('# Custom');
+    },
+  );
 
-  test('source symlink directories are ignored', async () => {
-    const realSkill = 'real-skill';
-    const realSrcDir = path.join(fakePackageRoot, 'src', 'skills', realSkill);
-    fs.mkdirSync(realSrcDir, { recursive: true });
-    fs.writeFileSync(path.join(realSrcDir, 'SKILL.md'), '# Real');
+  test.skipIf(process.platform === 'win32')(
+    'source symlink directories are ignored',
+    async () => {
+      const realSkill = 'real-skill';
+      const realSrcDir = path.join(fakePackageRoot, 'src', 'skills', realSkill);
+      fs.mkdirSync(realSrcDir, { recursive: true });
+      fs.writeFileSync(path.join(realSrcDir, 'SKILL.md'), '# Real');
 
-    const symlinkSkill = 'symlink-skill';
-    const symlinkSrcDir = path.join(
-      fakePackageRoot,
-      'src',
-      'skills',
-      symlinkSkill,
-    );
+      const symlinkSkill = 'symlink-skill';
+      const symlinkSrcDir = path.join(
+        fakePackageRoot,
+        'src',
+        'skills',
+        symlinkSkill,
+      );
 
-    // Create a symlink in source pointing to real-skill directory
-    fs.symlinkSync(realSrcDir, symlinkSrcDir, 'dir');
+      // Create a symlink in source pointing to real-skill directory
+      fs.symlinkSync(realSrcDir, symlinkSrcDir, 'dir');
 
-    const result = await syncBundledSkillsFromPackage(fakePackageRoot);
+      const result = await syncBundledSkillsFromPackage(fakePackageRoot);
 
-    expect(result.installed).toContain(realSkill);
-    expect(result.installed).not.toContain(symlinkSkill);
-    expect(result.skippedExisting).toHaveLength(0);
-    expect(result.failed).toHaveLength(0);
+      expect(result.installed).toContain(realSkill);
+      expect(result.installed).not.toContain(symlinkSkill);
+      expect(result.skippedExisting).toHaveLength(0);
+      expect(result.failed).toHaveLength(0);
 
-    const destSkillDir = path.join(fakeDestConfigDir, 'skills', symlinkSkill);
-    expect(fs.existsSync(destSkillDir)).toBe(false);
-  });
+      const destSkillDir = path.join(fakeDestConfigDir, 'skills', symlinkSkill);
+      expect(fs.existsSync(destSkillDir)).toBe(false);
+    },
+  );
 
   test('adopts and updates existing destination skill if it matches legacy official hashes (no manifest)', async () => {
     const skillName = 'legacy-skill';
@@ -971,36 +983,44 @@ describe('syncBundledSkillsFromPackage', () => {
     expect(manifest.skills[skillName].updatedAt).not.toBe(originalTime);
   });
 
-  test('directory hashing symlink consistency: ignores symlinks when hashing, matching copy semantics', async () => {
-    const skillName = 'symlink-hash-skill';
-    const skillSrcDir = path.join(fakePackageRoot, 'src', 'skills', skillName);
-    fs.mkdirSync(skillSrcDir, { recursive: true });
-    fs.writeFileSync(path.join(skillSrcDir, 'SKILL.md'), '# Bundle Content');
+  test.skipIf(process.platform === 'win32')(
+    'directory hashing symlink consistency: ignores symlinks when hashing, matching copy semantics',
+    async () => {
+      const skillName = 'symlink-hash-skill';
+      const skillSrcDir = path.join(
+        fakePackageRoot,
+        'src',
+        'skills',
+        skillName,
+      );
+      fs.mkdirSync(skillSrcDir, { recursive: true });
+      fs.writeFileSync(path.join(skillSrcDir, 'SKILL.md'), '# Bundle Content');
 
-    // Create a symlink in the source directory
-    const linkTarget = path.join(tempDir, 'outside-target.txt');
-    fs.writeFileSync(linkTarget, 'target content');
-    fs.symlinkSync(linkTarget, path.join(skillSrcDir, 'a-link.txt'));
+      // Create a symlink in the source directory
+      const linkTarget = path.join(tempDir, 'outside-target.txt');
+      fs.writeFileSync(linkTarget, 'target content');
+      fs.symlinkSync(linkTarget, path.join(skillSrcDir, 'a-link.txt'));
 
-    const { computeDirectoryHash } = await import(
-      `./skill-sync?test=${importCounter++}`
-    );
+      const { computeDirectoryHash } = await import(
+        `./skill-sync?test=${importCounter++}`
+      );
 
-    const sourceHashWithSymlink = computeDirectoryHash(skillSrcDir);
+      const sourceHashWithSymlink = computeDirectoryHash(skillSrcDir);
 
-    const result = await syncBundledSkillsFromPackage(fakePackageRoot);
-    expect(result.installed).toContain(skillName);
+      const result = await syncBundledSkillsFromPackage(fakePackageRoot);
+      expect(result.installed).toContain(skillName);
 
-    const destSkillDir = path.join(fakeDestConfigDir, 'skills', skillName);
-    expect(fs.existsSync(destSkillDir)).toBe(true);
+      const destSkillDir = path.join(fakeDestConfigDir, 'skills', skillName);
+      expect(fs.existsSync(destSkillDir)).toBe(true);
 
-    // The destination directory should have the symlink omitted due to copyDirRecursive
-    expect(fs.existsSync(path.join(destSkillDir, 'a-link.txt'))).toBe(false);
+      // The destination directory should have the symlink omitted due to copyDirRecursive
+      expect(fs.existsSync(path.join(destSkillDir, 'a-link.txt'))).toBe(false);
 
-    // The computed hash of destination should match the source hash
-    const destHash = computeDirectoryHash(destSkillDir);
-    expect(destHash).toBe(sourceHashWithSymlink);
-  });
+      // The computed hash of destination should match the source hash
+      const destHash = computeDirectoryHash(destSkillDir);
+      expect(destHash).toBe(sourceHashWithSymlink);
+    },
+  );
 
   test('deleted to customized: stages and marks customized', async () => {
     const skillName = 'recreated-custom-skill';
@@ -1434,58 +1454,66 @@ describe('syncBundledSkillsFromPackage', () => {
     expect(manifest.skills[skillName].status).not.toBe('deleted');
   });
 
-  test('preserves managed skill when user only adds nested symlink', async () => {
-    const skillName = 'symlink-customization-skill';
-    const skillSrcDir = path.join(fakePackageRoot, 'src', 'skills', skillName);
-    fs.mkdirSync(skillSrcDir, { recursive: true });
-    fs.writeFileSync(path.join(skillSrcDir, 'SKILL.md'), '# Original');
+  test.skipIf(process.platform === 'win32')(
+    'preserves managed skill when user only adds nested symlink',
+    async () => {
+      const skillName = 'symlink-customization-skill';
+      const skillSrcDir = path.join(
+        fakePackageRoot,
+        'src',
+        'skills',
+        skillName,
+      );
+      fs.mkdirSync(skillSrcDir, { recursive: true });
+      fs.writeFileSync(path.join(skillSrcDir, 'SKILL.md'), '# Original');
 
-    const destSkillsDir = path.join(fakeDestConfigDir, 'skills');
-    fs.mkdirSync(destSkillsDir, { recursive: true });
-    const destSkillDir = path.join(destSkillsDir, skillName);
-    fs.mkdirSync(destSkillDir, { recursive: true });
-    fs.writeFileSync(path.join(destSkillDir, 'SKILL.md'), '# Original');
+      const destSkillsDir = path.join(fakeDestConfigDir, 'skills');
+      fs.mkdirSync(destSkillsDir, { recursive: true });
+      const destSkillDir = path.join(destSkillsDir, skillName);
+      fs.mkdirSync(destSkillDir, { recursive: true });
+      fs.writeFileSync(path.join(destSkillDir, 'SKILL.md'), '# Original');
 
-    const { computeDirectoryHash } = await import(
-      `./skill-sync?test=${importCounter++}`
-    );
-    const managedHash = computeDirectoryHash(destSkillDir);
+      const { computeDirectoryHash } = await import(
+        `./skill-sync?test=${importCounter++}`
+      );
+      const managedHash = computeDirectoryHash(destSkillDir);
 
-    const symlinkTarget = path.join(fakeDestConfigDir, 'user-target.txt');
-    fs.writeFileSync(symlinkTarget, 'user data');
-    fs.symlinkSync(symlinkTarget, path.join(destSkillDir, 'user-link'));
+      const symlinkTarget = path.join(fakeDestConfigDir, 'user-target.txt');
+      fs.writeFileSync(symlinkTarget, 'user data');
+      fs.symlinkSync(symlinkTarget, path.join(destSkillDir, 'user-link'));
 
-    fs.writeFileSync(path.join(skillSrcDir, 'SKILL.md'), '# Updated');
+      fs.writeFileSync(path.join(skillSrcDir, 'SKILL.md'), '# Updated');
 
-    const manifestDir = path.join(fakeDestConfigDir, '.oh-my-opencode-slim');
-    fs.mkdirSync(manifestDir, { recursive: true });
-    const manifestPath = path.join(manifestDir, 'skills-manifest.json');
-    fs.writeFileSync(
-      manifestPath,
-      JSON.stringify({
-        schemaVersion: 1,
-        updatedAt: new Date().toISOString(),
-        skills: {
-          [skillName]: {
-            status: 'managed',
-            packageVersion: '1.0.0',
-            sourceHash: managedHash,
-            lastManagedHash: managedHash,
-            lastSeenHash: managedHash,
-            updatedAt: new Date().toISOString(),
+      const manifestDir = path.join(fakeDestConfigDir, '.oh-my-opencode-slim');
+      fs.mkdirSync(manifestDir, { recursive: true });
+      const manifestPath = path.join(manifestDir, 'skills-manifest.json');
+      fs.writeFileSync(
+        manifestPath,
+        JSON.stringify({
+          schemaVersion: 1,
+          updatedAt: new Date().toISOString(),
+          skills: {
+            [skillName]: {
+              status: 'managed',
+              packageVersion: '1.0.0',
+              sourceHash: managedHash,
+              lastManagedHash: managedHash,
+              lastSeenHash: managedHash,
+              updatedAt: new Date().toISOString(),
+            },
           },
-        },
-      }),
-    );
+        }),
+      );
 
-    const result = await syncBundledSkillsFromPackage(fakePackageRoot);
+      const result = await syncBundledSkillsFromPackage(fakePackageRoot);
 
-    expect(result.installed).toContain(skillName);
-    expect(fs.existsSync(path.join(destSkillDir, 'user-link'))).toBe(false);
-    expect(fs.readFileSync(path.join(destSkillDir, 'SKILL.md'), 'utf-8')).toBe(
-      '# Updated',
-    );
-  });
+      expect(result.installed).toContain(skillName);
+      expect(fs.existsSync(path.join(destSkillDir, 'user-link'))).toBe(false);
+      expect(
+        fs.readFileSync(path.join(destSkillDir, 'SKILL.md'), 'utf-8'),
+      ).toBe('# Updated');
+    },
+  );
 
   test('preserves managed skill when user only adds empty directory', async () => {
     const skillName = 'empty-dir-customization-skill';

@@ -20,8 +20,8 @@ the product identity. The release direction is:
 - do not register plugin primary agents in the default runtime
 - keep only a minimal OMOS specialist surface: `explorer`, `librarian`,
   `oracle`, `designer`, and `fixer`
-- keep a small MCP surface by default, and restore a few scientific MCPs as
-  opt-in additions
+- keep three core MCPs enabled by default while registering engineering and
+  scientific MCPs as opt-in additions
 
 Default runtime surface in `0.1`:
 
@@ -30,6 +30,8 @@ Default runtime surface in `0.1`:
 - OMOS specialist subagents for exploration, literature, review, design, and
   fixes
 - built-in MCPs: `websearch`, `context7`, `gh_grep`
+- opt-in engineering MCPs: `chrome_devtools_mcp`, `browser_puppeteer`,
+  `deepwiki_mcp`, `open_websearch_mcp`, `cua_driver`
 - opt-in scientific MCPs available in config: `semantic_scholar_fastmcp`,
   `arxiv_mcp`, `paper_search_mcp`
 - default plugin tools: `webfetch`, `ast_grep_search`, `ast_grep_replace`, and
