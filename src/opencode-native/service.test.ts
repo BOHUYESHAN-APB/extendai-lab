@@ -80,6 +80,9 @@ describe('opencode-native service', () => {
     );
     expect(result.state.research?.profiles).toContain('paper-profile');
     expect(result.state.research?.recommendedPacks).toBeDefined();
+    expect(
+      result.files.some((file) => file.path === 'literature/records.jsonl'),
+    ).toBe(true);
 
     const loaded = loadNativeRun(tempDir, 'run-1');
     expect(loaded.ok).toBe(true);
@@ -104,6 +107,13 @@ describe('opencode-native service', () => {
       expect(loaded.files.some((file) => file.path === 'state.yaml')).toBe(
         true,
       );
+      expect(
+        JSON.parse(
+          loaded.files.find(
+            (file) => file.path === 'literature/citation-audit.json',
+          )?.content ?? '{}',
+        ),
+      ).toEqual({ schemaVersion: 1, auditedAt: null, findings: [] });
     }
   });
 
@@ -564,6 +574,23 @@ describe('opencode-native service', () => {
       return;
     }
     expect(existsSync(join(initial.path, 'domain-pack-plan.md'))).toBe(true);
+    expect(
+      existsSync(join(initial.path, 'literature', 'citation-audit.json')),
+    ).toBe(true);
+    writeFileSync(
+      join(initial.path, 'literature', '.archive-transaction.json'),
+      JSON.stringify({
+        version: 1,
+        writes: [
+          { path: 'searches.jsonl', content: '' },
+          {
+            path: 'records.jsonl',
+            content: `${JSON.stringify({ stale: true })}\n`,
+          },
+        ],
+      }),
+      'utf8',
+    );
 
     const overwritten = initializeNativeRun(tempDir, {
       objective: 'stable-run',
@@ -579,6 +606,108 @@ describe('opencode-native service', () => {
       false,
     );
     expect(existsSync(join(overwritten.path, 'state.yaml'))).toBe(false);
+    expect(
+      existsSync(join(overwritten.path, 'literature', 'citation-audit.json')),
+    ).toBe(false);
+    expect(
+      existsSync(
+        join(overwritten.path, 'literature', '.archive-transaction.json'),
+      ),
+    ).toBe(false);
+  });
+
+  test('discards stale literature transactions on research overwrite', () => {
+    const initial = initializeNativeRun(tempDir, {
+      objective: 'Review RNA-seq literature.',
+      runID: 'research-overwrite',
+      mode: 'build',
+    });
+    expect(initial.ok).toBe(true);
+    if (!initial.ok) return;
+
+    writeFileSync(
+      join(initial.path, 'literature', '.archive-transaction.json'),
+      JSON.stringify({
+        version: 1,
+        writes: [
+          { path: 'searches.jsonl', content: '' },
+          {
+            path: 'records.jsonl',
+            content: `${JSON.stringify({ stale: true })}\n`,
+          },
+        ],
+      }),
+      'utf8',
+    );
+
+    const overwritten = initializeNativeRun(tempDir, {
+      objective: 'Review updated RNA-seq literature.',
+      runID: 'research-overwrite',
+      mode: 'build',
+      overwrite: true,
+    });
+    expect(overwritten.ok).toBe(true);
+    if (!overwritten.ok) return;
+
+    const loaded = loadNativeRun(tempDir, 'research-overwrite');
+    expect(loaded.ok).toBe(true);
+    if (!loaded.ok) return;
+    expect(
+      loaded.files
+        .find((file) => file.path === 'literature/records.jsonl')
+        ?.content.trim(),
+    ).toBe('');
+  });
+
+  test('loads only managed run artifacts from nested directories', () => {
+    const initialized = initializeNativeRun(tempDir, {
+      objective: 'Review RNA-seq literature.',
+      runID: 'managed-files',
+      mode: 'build',
+    });
+    expect(initialized.ok).toBe(true);
+    if (!initialized.ok) return;
+
+    mkdirSync(join(initialized.path, 'outputs'));
+    writeFileSync(
+      join(initialized.path, 'outputs', 'private.bin'),
+      Buffer.from([0, 1, 2, 3]),
+    );
+
+    const loaded = loadNativeRun(tempDir, 'managed-files');
+    expect(loaded.ok).toBe(true);
+    if (!loaded.ok) return;
+    expect(
+      loaded.files.some((file) => file.path === 'outputs/private.bin'),
+    ).toBe(false);
+    expect(
+      loaded.files.some(
+        (file) => file.path === 'literature/citation-audit.json',
+      ),
+    ).toBe(true);
+  });
+
+  test('assigns a stable legacy generation when loading older state', () => {
+    const initialized = initializeNativeRun(tempDir, {
+      objective: 'Review RNA-seq literature.',
+      runID: 'legacy-generation',
+      mode: 'build',
+    });
+    expect(initialized.ok).toBe(true);
+    if (!initialized.ok) return;
+
+    const statePath = join(initialized.path, 'state.json');
+    const state = JSON.parse(readFileSync(statePath, 'utf8'));
+    delete state.generation;
+    writeFileSync(statePath, `${JSON.stringify(state, null, 2)}\n`, 'utf8');
+
+    const first = loadNativeRun(tempDir, 'legacy-generation');
+    const second = loadNativeRun(tempDir, 'legacy-generation');
+    expect(first.ok).toBe(true);
+    expect(second.ok).toBe(true);
+    if (!first.ok || !second.ok) return;
+    expect(first.state.generation).toBe('legacy:legacy-generation');
+    expect(second.state.generation).toBe(first.state.generation);
   });
 
   test('rejects duplicate run ids without overwrite', () => {

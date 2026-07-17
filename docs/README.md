@@ -22,6 +22,7 @@ domain roadmap.
 - [Configuration](configuration.md)
 - [MCP Servers](mcps.md)
 - [Skills](skills.md)
+- [Scientific Publication Contract](scientific-publication-contract.md)
 - [Release](release.md)
 - [ExtendAI Core Cleanup](extendai-core-cleanup.md)
 - [ExtendAI Domain Core](extendai-domain-core.md)

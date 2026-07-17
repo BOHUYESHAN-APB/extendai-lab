@@ -3,6 +3,7 @@
 // future opt-in recovery.
 // AST-grep tools
 export { createAcpRunTool } from './acp-run';
+export { createArchiveLiteratureTool } from './archive-literature';
 export { ast_grep_replace, ast_grep_search } from './ast-grep';
 export { createCancelTaskTool } from './cancel-task';
 export { createCouncilTool } from './council';

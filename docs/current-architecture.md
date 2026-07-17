@@ -111,13 +111,14 @@ Primary lanes and specialist subagents must not be described as if they have
 the same invocation model. A primary lane is selected as the active agent. A
 subagent is delegated work through the task/session system.
 
-## Biology-First Scientific Production Model
+## Science-First Scientific Production Model
 
 ExtendAI is not a general-purpose collection of unrelated science tools. Its
-primary product objective is autonomous scientific production centered on
-biological questions.
+primary product objective is autonomous scientific production across the natural
+sciences. Life sciences and bioinformatics are the first validated domain
+profile, not the product boundary.
 
-The central question should normally be biological:
+The first production profile centers on biological questions:
 
 - organism, tissue, cell, phenotype, disease, pathway, target, or mechanism
 - plant biology and agricultural biology
@@ -125,7 +126,7 @@ The central question should normally be biological:
 - genomics, transcriptomics, proteomics, metabolomics, and multi-omics
 - biological interpretation of compounds, drugs, interventions, and assays
 
-Supporting disciplines serve that biological objective:
+Supporting disciplines serve the active scientific objective:
 
 - chemistry supports molecular representation, compound reasoning, docking,
   virtual screening, ADMET, medicinal chemistry, and drug discovery
@@ -136,19 +137,21 @@ Supporting disciplines serve that biological objective:
 - literature and knowledge graphs support evidence, provenance, mechanism
   discovery, and network pharmacology
 
-Chemistry and physics may have dedicated lanes and packs, but they should not
-turn the product into separate disconnected chemistry or physics products. They
-remain auxiliary capability systems for biological scientific production.
+Chemistry and physics may have dedicated lanes and packs. Future materials,
+earth and environmental science, and photonics profiles follow the same shared
+research, evidence, and reproducibility substrate rather than becoming isolated
+products.
 
 ### Autonomous Production Loop
 
 The intended autonomous loop is:
 
-1. frame the biological objective and stop conditions
+1. frame the scientific objective and stop conditions
 2. collect literature, database, and dataset evidence
-3. normalize biological and chemical entities
-4. generate and rank hypotheses, targets, compounds, pathways, or analyses
-5. route work into omics, graph, chemistry, physics, or writing toolchains
+3. normalize domain entities and measurements
+4. generate and rank hypotheses, candidates, mechanisms, pathways, or analyses
+5. route work into domain, computation, graph, chemistry, physics, or writing
+   toolchains
 6. execute reproducible computational work
 7. review scientific validity, contradictions, cost, and risk
 8. update durable artifacts and continue until the goal is met or a pause gate
@@ -265,6 +268,20 @@ When evaluating a capability:
    capability.
 6. Consult OMO only for narrow implementation details after the first five
    checks establish a real gap.
+
+## Skills And Publication Boundaries
+
+`Linxira Skills` is the canonical cross-runtime home for procedural scientific
+guidance: literature search methods, citation discipline, manuscript integrity,
+LaTeX conventions, and domain methods. ExtendAI Lab must not copy or bundle
+those skill bodies.
+
+ExtendAI Lab owns runtime integration and durable data contracts. A research run
+records literature searches, normalized paper records, extracted evidence,
+claim-to-evidence links, and citation audit findings under its run directory.
+MCPs retrieve external data; they do not certify metadata or decide whether a
+source supports a claim. Formatting outputs such as BibTeX are derived from
+verified normalized records rather than treated as the source of truth.
 
 Do not infer upstream provenance from the current root. The current root already
 contains post-import ExtendAI changes.

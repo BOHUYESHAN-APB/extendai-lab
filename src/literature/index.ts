@@ -1,0 +1,25 @@
+export {
+  type CitationAudit,
+  citationAuditSchema,
+  createEmptyLiteratureArtifact,
+  LITERATURE_ARTIFACT_PATHS,
+  type LiteratureArtifactPath,
+  type LiteratureClaim,
+  type LiteratureEvidence,
+  type LiteratureRecord,
+  type LiteratureSearch,
+  literatureClaimSchema,
+  literatureEvidenceSchema,
+  literatureRecordSchema,
+  literatureSearchSchema,
+} from './contracts';
+export {
+  type ArchiveLiteratureOptions,
+  type ArchiveLiteratureResult,
+  archiveLiteratureBatch,
+  LITERATURE_ARCHIVE_TRANSACTION_FILE,
+  normalizeLiteratureRecord,
+  recoverLiteratureArchive,
+  withLiteratureArchiveLock,
+  withRecoveredLiteratureArchive,
+} from './service';

@@ -9,6 +9,7 @@ import {
   WRITING_OUTPUT_PATTERN,
 } from '../discovery/keywords';
 import { resolveResearchProfiles } from '../discovery/profiles';
+import { LITERATURE_ARTIFACT_PATHS } from '../literature/contracts';
 import type {
   ArtifactFileSpec,
   CommandMechanism,
@@ -279,6 +280,13 @@ function buildRunFiles(lenses: DomainLens[]): ArtifactFileSpec[] {
         path: 'state.yaml',
         reason: 'Machine-readable discovery loop and loaded pack state.',
       },
+      ...LITERATURE_ARTIFACT_PATHS.map((path) => ({
+        path,
+        reason:
+          path === 'literature/citation-audit.json'
+            ? 'Machine-readable citation and claim audit findings.'
+            : 'Append-only literature provenance records.',
+      })),
     );
   }
 

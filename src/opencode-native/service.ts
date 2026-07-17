@@ -1,3 +1,4 @@
+import { randomUUID } from 'node:crypto';
 import {
   existsSync,
   mkdirSync,
@@ -19,6 +20,15 @@ import {
   DOMAIN_PACK_IDS,
   RESEARCH_PROFILE_IDS,
 } from '../discovery/types';
+import {
+  createEmptyLiteratureArtifact,
+  LITERATURE_ARTIFACT_PATHS,
+} from '../literature/contracts';
+import {
+  LITERATURE_ARCHIVE_TRANSACTION_FILE,
+  withLiteratureArchiveLock,
+  withRecoveredLiteratureArchive,
+} from '../literature/service';
 import { getPlanRelativePath, resolvePlanPath } from '../plans';
 import type {
   ArtifactFileSpec,
@@ -63,8 +73,11 @@ const MANAGED_RUN_FILES = new Set([
   'experiment-queue.yaml',
   'run-log.md',
   'review-notes.md',
+  ...LITERATURE_ARTIFACT_PATHS,
 ]);
 const ARTIFACT_TRANSACTION_FILE = '.native-run-transaction.json';
+
+class NativeRunAlreadyExistsError extends Error {}
 
 const artifactTransactionSchema = z.object({
   version: z.literal(1),
@@ -76,6 +89,7 @@ const artifactTransactionSchema = z.object({
       }),
     )
     .min(1),
+  deletes: z.array(z.string().min(1)).default([]),
 });
 
 const domainPackLoadEventSchema = z
@@ -130,6 +144,7 @@ const scientificReviewSchema = z
 const nativeRunStateSchema = z
   .object({
     runID: z.string().min(1),
+    generation: z.string().min(1).optional(),
     objective: z.string().min(1),
     mode: z.enum(NATIVE_PRIMARY_MODES),
     mechanism: z.enum(COMMAND_MECHANISMS),
@@ -211,12 +226,16 @@ function parseNativeRunState(
   content: string,
 ): NativeRunState {
   const state = nativeRunStateSchema.parse(JSON.parse(content));
+  const normalizedState = {
+    ...state,
+    generation: state.generation ?? `legacy:${state.runID}`,
+  };
   if (!state.sourcePlan) {
-    return state;
+    return normalizedState;
   }
 
   return {
-    ...state,
+    ...normalizedState,
     sourcePlan: {
       name: state.sourcePlan.name,
       relativePath: getPlanRelativePath(workspaceRoot, state.sourcePlan.name),
@@ -346,6 +365,16 @@ function appendScientificReviewNote(
 }
 
 function buildResearchArtifactContent(file: ArtifactFileSpec): string {
+  if (
+    LITERATURE_ARTIFACT_PATHS.includes(
+      file.path as (typeof LITERATURE_ARTIFACT_PATHS)[number],
+    )
+  ) {
+    return createEmptyLiteratureArtifact(
+      file.path as (typeof LITERATURE_ARTIFACT_PATHS)[number],
+    );
+  }
+
   const title = file.path.replace(/\.[^./]+$/, '').replace(/[-_]/g, ' ');
   return [`# ${title}`, '', file.reason].join('\n');
 }
@@ -518,6 +547,7 @@ function buildState(
   const updatedAt = new Date().toISOString();
   return {
     runID,
+    generation: randomUUID(),
     objective: request.objective,
     mode: spec.mode,
     mechanism: spec.mechanism,
@@ -575,11 +605,18 @@ function recoverArtifactTransaction(runDir: string): void {
   for (const write of transaction.writes) {
     writeArtifact(resolveRunArtifactPath(runDir, write.path), write.content);
   }
+  for (const path of transaction.deletes) {
+    const filePath = resolveRunArtifactPath(runDir, path);
+    if (existsSync(filePath) && statSync(filePath).isFile()) {
+      unlinkSync(filePath);
+    }
+  }
   unlinkSync(transactionPath);
 }
 
 function writeArtifactSet(
   writes: Array<{ filePath: string; content: string }>,
+  deletes: string[] = [],
 ): void {
   if (writes.length === 0) {
     return;
@@ -590,34 +627,49 @@ function writeArtifactSet(
     path: relative(runDir, resolveRunArtifactPath(runDir, write.filePath)),
     content: write.content,
   }));
+  const transactionDeletes = deletes.map((filePath) =>
+    relative(runDir, resolveRunArtifactPath(runDir, filePath)),
+  );
   const transactionPath = join(runDir, ARTIFACT_TRANSACTION_FILE);
-  const originals = writes.map(({ filePath }) => ({
+  const touchedPaths = [
+    ...new Set([...writes.map(({ filePath }) => filePath), ...deletes]),
+  ];
+  const originals = touchedPaths.map((filePath) => ({
     filePath,
     content: existsSync(filePath) ? readFileSync(filePath, 'utf8') : undefined,
   }));
-  const completed: string[] = [];
 
   writeArtifact(
     transactionPath,
-    JSON.stringify({ version: 1, writes: transactionWrites }, null, 2),
+    JSON.stringify(
+      { version: 1, writes: transactionWrites, deletes: transactionDeletes },
+      null,
+      2,
+    ),
   );
   try {
     for (const write of writes) {
       writeArtifact(write.filePath, write.content);
-      completed.push(write.filePath);
+    }
+    for (const filePath of deletes) {
+      if (existsSync(filePath) && statSync(filePath).isFile()) {
+        unlinkSync(filePath);
+      }
     }
     unlinkSync(transactionPath);
   } catch (error) {
     let rollbackFailed = false;
-    for (const filePath of completed.reverse()) {
-      const original = originals.find((item) => item.filePath === filePath);
+    for (const original of originals) {
       try {
-        if (original?.content === undefined) {
-          if (existsSync(filePath) && statSync(filePath).isFile()) {
-            unlinkSync(filePath);
+        if (original.content === undefined) {
+          if (
+            existsSync(original.filePath) &&
+            statSync(original.filePath).isFile()
+          ) {
+            unlinkSync(original.filePath);
           }
         } else {
-          writeArtifact(filePath, original.content);
+          writeArtifact(original.filePath, original.content);
         }
       } catch {
         rollbackFailed = true;
@@ -627,18 +679,6 @@ function writeArtifactSet(
       unlinkSync(transactionPath);
     }
     throw error;
-  }
-}
-
-function removeObsoleteManagedArtifacts(
-  runDir: string,
-  currentFiles: ArtifactFileSpec[],
-): void {
-  const currentPaths = new Set(currentFiles.map((file) => file.path));
-  for (const name of readdirSync(runDir)) {
-    if (MANAGED_RUN_FILES.has(name) && !currentPaths.has(name)) {
-      unlinkSync(join(runDir, name));
-    }
   }
 }
 
@@ -688,7 +728,7 @@ export function initializeNativeRun(
     };
   }
 
-  const runExists = existsSync(runDir);
+  const runExists = existsSync(join(runDir, 'state.json'));
   if (runExists && input.overwrite !== true) {
     return {
       ok: false,
@@ -711,60 +751,129 @@ export function initializeNativeRun(
       : undefined;
     const state = buildState(runID, runDir, request, spec, sourcePlan);
     const toolchainIDs = state.toolchains.map((item) => item.id);
-
-    for (const file of spec.layout.files) {
-      const absolutePath = join(runDir, file.path);
-      let content = buildResearchArtifactContent(file);
-
-      if (file.path === 'handoff.md') {
-        content = buildHandoffContent(
-          state.objective,
-          state.mode,
-          toolchainIDs,
-          state.research,
-          state.sourcePlan,
-          state.discovery,
-        );
-      } else if (file.path === 'state.json') {
-        content = JSON.stringify(state, null, 2);
-      } else if (file.path === 'topic-brief.md') {
-        content = buildTopicBrief(
-          state.objective,
-          state.mode,
-          state.lenses,
-          state.research,
-          state.sourcePlan,
-        );
-      } else if (file.path === 'loop-summary.md') {
-        content = buildLoopSummary();
-      } else if (file.path === 'domain-pack-plan.md' && state.research) {
-        content = buildDomainPackPlan(state.research);
-      } else if (file.path === 'state.yaml' && state.research) {
-        content = buildDiscoveryStateYaml(
-          state.objective,
-          state.research,
-          state.discovery,
-          state.updatedAt,
+    let overwritten = false;
+    const writeRun = () => {
+      const lockedRunExists = existsSync(join(runDir, 'state.json'));
+      if (lockedRunExists && input.overwrite !== true) {
+        throw new NativeRunAlreadyExistsError(
+          `Native run already exists: ${toRelative(workspaceRoot, runDir)}`,
         );
       }
+      overwritten = lockedRunExists && input.overwrite === true;
 
-      writeArtifact(absolutePath, content);
-    }
+      const literatureTransactionPath = join(
+        runDir,
+        'literature',
+        LITERATURE_ARCHIVE_TRANSACTION_FILE,
+      );
+      const literatureTransaction = existsSync(literatureTransactionPath)
+        ? readFileSync(literatureTransactionPath, 'utf8')
+        : undefined;
+      if (overwritten && literatureTransaction !== undefined) {
+        unlinkSync(literatureTransactionPath);
+      }
 
-    if (runExists && input.overwrite === true) {
-      removeObsoleteManagedArtifacts(runDir, spec.layout.files);
-    }
+      const currentPaths = new Set(spec.layout.files.map((file) => file.path));
+      const deletes = overwritten
+        ? [...MANAGED_RUN_FILES]
+            .filter((path) => !currentPaths.has(path))
+            .map((path) => join(runDir, path))
+        : [];
+
+      const originals = new Map<string, string>();
+      for (const path of MANAGED_RUN_FILES) {
+        const absolutePath = join(runDir, path);
+        if (existsSync(absolutePath) && statSync(absolutePath).isFile()) {
+          originals.set(path, readFileSync(absolutePath, 'utf8'));
+        }
+      }
+
+      const writes: Array<{ filePath: string; content: string }> = [];
+      for (const file of spec.layout.files) {
+        const absolutePath = join(runDir, file.path);
+        let content = buildResearchArtifactContent(file);
+
+        if (file.path === 'handoff.md') {
+          content = buildHandoffContent(
+            state.objective,
+            state.mode,
+            toolchainIDs,
+            state.research,
+            state.sourcePlan,
+            state.discovery,
+          );
+        } else if (file.path === 'state.json') {
+          content = JSON.stringify(state, null, 2);
+        } else if (file.path === 'topic-brief.md') {
+          content = buildTopicBrief(
+            state.objective,
+            state.mode,
+            state.lenses,
+            state.research,
+            state.sourcePlan,
+          );
+        } else if (file.path === 'loop-summary.md') {
+          content = buildLoopSummary();
+        } else if (file.path === 'domain-pack-plan.md' && state.research) {
+          content = buildDomainPackPlan(state.research);
+        } else if (file.path === 'state.yaml' && state.research) {
+          content = buildDiscoveryStateYaml(
+            state.objective,
+            state.research,
+            state.discovery,
+            state.updatedAt,
+          );
+        }
+
+        writes.push({ filePath: absolutePath, content });
+      }
+
+      try {
+        writeArtifactSet(writes, deletes);
+      } catch (error) {
+        for (const path of MANAGED_RUN_FILES) {
+          const absolutePath = join(runDir, path);
+          const original = originals.get(path);
+          if (original !== undefined) {
+            writeArtifact(absolutePath, original);
+          } else if (
+            existsSync(absolutePath) &&
+            statSync(absolutePath).isFile()
+          ) {
+            unlinkSync(absolutePath);
+          }
+        }
+        if (literatureTransaction !== undefined) {
+          writeArtifact(literatureTransactionPath, literatureTransaction);
+        }
+        const nativeTransactionPath = join(runDir, ARTIFACT_TRANSACTION_FILE);
+        if (existsSync(nativeTransactionPath)) {
+          unlinkSync(nativeTransactionPath);
+        }
+        throw error;
+      }
+    };
+
+    withLiteratureArchiveLock(runDir, writeRun);
 
     return {
       ok: true,
       runID,
       path: runDir,
       relativePath: toRelative(workspaceRoot, runDir),
-      overwritten: runExists && input.overwrite === true,
+      overwritten,
       state,
       files: spec.layout.files,
     };
   } catch (error) {
+    if (error instanceof NativeRunAlreadyExistsError) {
+      return {
+        ok: false,
+        code: 'already-exists',
+        message: error.message,
+        path: runDir,
+      };
+    }
     return {
       ok: false,
       code: 'write-failed',
@@ -788,11 +897,6 @@ export function listNativeRuns(workspaceRoot: string): NativeRunSummary[] {
     }
 
     const runDir = join(runsDir, entry.name);
-    try {
-      recoverArtifactTransaction(runDir);
-    } catch {
-      continue;
-    }
     const statePath = join(runDir, 'state.json');
     if (!existsSync(statePath)) {
       continue;
@@ -805,6 +909,7 @@ export function listNativeRuns(workspaceRoot: string): NativeRunSummary[] {
       );
       runs.push({
         runID: state.runID,
+        generation: state.generation,
         path: runDir,
         relativePath: toRelative(workspaceRoot, runDir),
         mode: state.mode,
@@ -842,6 +947,15 @@ function findNativeRun(
   );
 }
 
+function listRunFiles(runDir: string): string[] {
+  return [...MANAGED_RUN_FILES]
+    .filter((path) => {
+      const filePath = join(runDir, path);
+      return existsSync(filePath) && statSync(filePath).isFile();
+    })
+    .sort();
+}
+
 export function loadNativeRun(
   workspaceRoot: string,
   query?: string,
@@ -858,47 +972,53 @@ export function loadNativeRun(
   }
 
   try {
-    const statePath = join(summary.path, 'state.json');
-    const state = parseNativeRunState(
-      workspaceRoot,
-      readFileSync(statePath, 'utf8'),
-    );
-    const runFiles = readdirSync(summary.path)
-      .filter((name) => statSync(join(summary.path, name)).isFile())
-      .sort()
-      .map((name) => {
-        const absolutePath = join(summary.path, name);
+    const readRun = (): LoadNativeRunResult => {
+      recoverArtifactTransaction(summary.path);
+      const statePath = join(summary.path, 'state.json');
+      const state = parseNativeRunState(
+        workspaceRoot,
+        readFileSync(statePath, 'utf8'),
+      );
+      const runFiles = listRunFiles(summary.path).map((path) => {
+        const absolutePath = join(summary.path, path);
         return {
-          path: name,
+          path: path.replace(/\\/g, '/'),
           reason:
-            name === 'state.json'
+            path === 'state.json'
               ? 'Machine-readable run state.'
               : 'Run artifact.',
           relativePath: toRelative(workspaceRoot, absolutePath),
           content: readFileSync(absolutePath, 'utf8'),
         };
       });
-    const files = state.sourcePlan
-      ? [
-          {
-            path: 'source-plan.md',
-            reason: 'Canonical saved plan for this run.',
-            relativePath: state.sourcePlan.relativePath,
-            content: readFileSync(
-              resolvePlanPath(workspaceRoot, state.sourcePlan.name),
-              'utf8',
-            ),
-          },
-          ...runFiles,
-        ]
-      : runFiles;
+      const files = state.sourcePlan
+        ? [
+            {
+              path: 'source-plan.md',
+              reason: 'Canonical saved plan for this run.',
+              relativePath: state.sourcePlan.relativePath,
+              content: readFileSync(
+                resolvePlanPath(workspaceRoot, state.sourcePlan.name),
+                'utf8',
+              ),
+            },
+            ...runFiles,
+          ]
+        : runFiles;
 
-    return {
-      ok: true,
-      summary,
-      state,
-      files,
+      const loadedSummary: NativeRunSummary = {
+        ...summary,
+        runID: state.runID,
+        generation: state.generation,
+        mode: state.mode,
+        lenses: state.lenses,
+        updatedAt: state.updatedAt,
+      };
+
+      return { ok: true, summary: loadedSummary, state, files };
     };
+
+    return withRecoveredLiteratureArchive(summary.path, readRun);
   } catch (error) {
     return {
       ok: false,
@@ -909,12 +1029,13 @@ export function loadNativeRun(
   }
 }
 
-export function updateNativeRunMode(
+function updateNativeRunModeUnlocked(
   workspaceRoot: string,
   query: string | undefined,
   mode: NativePrimaryMode,
+  summaryOverride?: NativeRunSummary,
 ): UpdateNativeRunModeResult {
-  const summary = findNativeRun(workspaceRoot, query);
+  const summary = summaryOverride ?? findNativeRun(workspaceRoot, query);
   if (!summary) {
     return {
       ok: false,
@@ -948,31 +1069,33 @@ export function updateNativeRunMode(
   };
 
   try {
-    writeArtifact(
-      join(summary.path, 'state.json'),
-      JSON.stringify(updatedState, null, 2),
-    );
-    writeArtifact(
-      join(summary.path, 'handoff.md'),
-      buildHandoffContent(
-        updatedState.objective,
-        updatedState.mode,
-        updatedState.toolchains.map((item) => item.id),
-        updatedState.research,
-        updatedState.sourcePlan,
-        updatedState.discovery,
-      ),
-    );
-    writeArtifact(
-      join(summary.path, 'topic-brief.md'),
-      buildTopicBrief(
-        updatedState.objective,
-        updatedState.mode,
-        updatedState.lenses,
-        updatedState.research,
-        updatedState.sourcePlan,
-      ),
-    );
+    writeArtifactSet([
+      {
+        filePath: join(summary.path, 'state.json'),
+        content: JSON.stringify(updatedState, null, 2),
+      },
+      {
+        filePath: join(summary.path, 'handoff.md'),
+        content: buildHandoffContent(
+          updatedState.objective,
+          updatedState.mode,
+          updatedState.toolchains.map((item) => item.id),
+          updatedState.research,
+          updatedState.sourcePlan,
+          updatedState.discovery,
+        ),
+      },
+      {
+        filePath: join(summary.path, 'topic-brief.md'),
+        content: buildTopicBrief(
+          updatedState.objective,
+          updatedState.mode,
+          updatedState.lenses,
+          updatedState.research,
+          updatedState.sourcePlan,
+        ),
+      },
+    ]);
     return { ok: true, state: updatedState };
   } catch (error) {
     return {
@@ -984,7 +1107,48 @@ export function updateNativeRunMode(
   }
 }
 
-export function recordNativeRunDomainPackLoad(
+export function updateNativeRunMode(
+  workspaceRoot: string,
+  query: string | undefined,
+  mode: NativePrimaryMode,
+): UpdateNativeRunModeResult {
+  const summary = findNativeRun(workspaceRoot, query);
+  if (!summary) {
+    return {
+      ok: false,
+      code: 'not-found',
+      message: query
+        ? `Native run not found: ${query}`
+        : 'No native runs found',
+    };
+  }
+  try {
+    return withLiteratureArchiveLock(summary.path, () => {
+      recoverArtifactTransaction(summary.path);
+      const current = parseNativeRunState(
+        workspaceRoot,
+        readFileSync(join(summary.path, 'state.json'), 'utf8'),
+      );
+      if (current.generation !== summary.generation) {
+        return {
+          ok: false,
+          code: 'write-failed',
+          message: 'Native run generation changed before mode update.',
+        };
+      }
+      return updateNativeRunModeUnlocked(workspaceRoot, query, mode, summary);
+    });
+  } catch (error) {
+    return {
+      ok: false,
+      code: 'write-failed',
+      message:
+        error instanceof Error ? error.message : 'Failed to lock native run',
+    };
+  }
+}
+
+function recordNativeRunDomainPackLoadUnlocked(
   workspaceRoot: string,
   query: string | undefined,
   input: {
@@ -993,8 +1157,9 @@ export function recordNativeRunDomainPackLoad(
     query?: string;
     categories?: string[];
   },
+  summaryOverride?: NativeRunSummary,
 ): RecordNativeRunDomainPackLoadResult {
-  const summary = findNativeRun(workspaceRoot, query);
+  const summary = summaryOverride ?? findNativeRun(workspaceRoot, query);
   if (!summary) {
     return {
       ok: false,
@@ -1108,12 +1273,64 @@ export function recordNativeRunDomainPackLoad(
   }
 }
 
-export function recordNativeRunScientificReview(
+export function recordNativeRunDomainPackLoad(
+  workspaceRoot: string,
+  query: string | undefined,
+  input: {
+    packId: NativeLoadedDomainPack['packId'];
+    entryIds: string[];
+    query?: string;
+    categories?: string[];
+  },
+): RecordNativeRunDomainPackLoadResult {
+  const summary = findNativeRun(workspaceRoot, query);
+  if (!summary) {
+    return {
+      ok: false,
+      code: 'not-found',
+      message: query
+        ? `Native run not found: ${query}`
+        : 'No native runs found',
+    };
+  }
+  try {
+    return withLiteratureArchiveLock(summary.path, () => {
+      recoverArtifactTransaction(summary.path);
+      const current = parseNativeRunState(
+        workspaceRoot,
+        readFileSync(join(summary.path, 'state.json'), 'utf8'),
+      );
+      if (current.generation !== summary.generation) {
+        return {
+          ok: false,
+          code: 'write-failed',
+          message: 'Native run generation changed before domain pack update.',
+        };
+      }
+      return recordNativeRunDomainPackLoadUnlocked(
+        workspaceRoot,
+        query,
+        input,
+        summary,
+      );
+    });
+  } catch (error) {
+    return {
+      ok: false,
+      code: 'write-failed',
+      message:
+        error instanceof Error ? error.message : 'Failed to lock native run',
+    };
+  }
+}
+
+function recordNativeRunScientificReviewUnlocked(
   workspaceRoot: string,
   query: string | undefined,
   input: NativeScientificReviewInput,
+  summaryOverride?: NativeRunSummary,
 ): RecordNativeRunScientificReviewResult {
-  const summary = findNativeRun(workspaceRoot, query);
+  const summary = summaryOverride ?? findNativeRun(workspaceRoot, query);
   if (!summary) {
     return {
       ok: false,
@@ -1243,6 +1460,52 @@ export function recordNativeRunScientificReview(
         error instanceof Error
           ? error.message
           : 'Failed to persist scientific review',
+    };
+  }
+}
+
+export function recordNativeRunScientificReview(
+  workspaceRoot: string,
+  query: string | undefined,
+  input: NativeScientificReviewInput,
+): RecordNativeRunScientificReviewResult {
+  const summary = findNativeRun(workspaceRoot, query);
+  if (!summary) {
+    return {
+      ok: false,
+      code: 'not-found',
+      message: query
+        ? `Native run not found: ${query}`
+        : 'No native runs found',
+    };
+  }
+  try {
+    return withLiteratureArchiveLock(summary.path, () => {
+      recoverArtifactTransaction(summary.path);
+      const current = parseNativeRunState(
+        workspaceRoot,
+        readFileSync(join(summary.path, 'state.json'), 'utf8'),
+      );
+      if (current.generation !== summary.generation) {
+        return {
+          ok: false,
+          code: 'write-failed',
+          message: 'Native run generation changed before scientific review.',
+        };
+      }
+      return recordNativeRunScientificReviewUnlocked(
+        workspaceRoot,
+        query,
+        input,
+        summary,
+      );
+    });
+  } catch (error) {
+    return {
+      ok: false,
+      code: 'write-failed',
+      message:
+        error instanceof Error ? error.message : 'Failed to lock native run',
     };
   }
 }

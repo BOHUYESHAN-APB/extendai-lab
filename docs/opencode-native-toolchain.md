@@ -12,8 +12,9 @@ The target is:
 - OpenCode native `explore` and `general` kept visible and available
 - embedded V1 primary lanes retained as optional hidden entry points
 - OMOS internal specialists retained as delegated lanes
-- biology and chemistry behavior shared between domain-primary agents,
-  toolchains, artifacts, and domain packs
+- scientific behavior shared between domain-primary agents, toolchains,
+  artifacts, and domain packs; biology and chemistry are the first active
+  domain profiles
 
 ## Command Categories
 
@@ -155,6 +156,29 @@ All native plan/build handoff work should sit under:
 - `run-log.md`
 - `review-notes.md`
 - `state.yaml`
+
+### Literature Contract Files When Research Lenses Activate
+
+- `literature/searches.jsonl`
+  - provider, query, filters, timestamp, and result count for each search
+- `literature/records.jsonl`
+  - normalized CSL-compatible records with stable identifiers and verification
+    state
+- `literature/evidence.jsonl`
+  - quoted evidence, location, claim scope, and source-record linkage
+- `literature/claims.jsonl`
+  - claim classification plus evidence and citation-record linkage
+- `literature/citation-audit.json`
+  - unresolved citation, metadata, contradiction, and support findings
+
+These files define the runtime contract for literature retrieval and publication
+work. They do not replace `Linxira Skills`, which owns the behavioral guidance
+for search methodology, manuscript integrity, citation practice, and LaTeX.
+
+The repository-resident `archive_literature` tool is the controlled adapter from
+selected MCP results into `searches.jsonl` and `records.jsonl`. It normalizes
+stable identifiers and merges cross-provider duplicates, but remains outside the
+default `0.1` registration surface.
 
 `state.json` also carries the resolved research profiles, recommended hidden
 domain packs, and actual loaded entries so continuation does not depend on

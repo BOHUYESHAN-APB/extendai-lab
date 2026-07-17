@@ -120,6 +120,7 @@ export interface NativeWorkflowSpec {
 
 export interface NativeRunState {
   runID: string;
+  generation: string;
   objective: string;
   mode: NativePrimaryMode;
   mechanism: CommandMechanism;
@@ -134,6 +135,7 @@ export interface NativeRunState {
 
 export interface NativeRunSummary {
   runID: string;
+  generation: string;
   path: string;
   relativePath: string;
   mode: NativePrimaryMode;
